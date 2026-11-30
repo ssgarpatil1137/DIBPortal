@@ -124,7 +124,7 @@ textarea:focus-visible {
 .tabs button.active:after {
   background: var(--gold);
 }
-.nav-toggle {
+.icon-btn.nav-toggle {
   display: inline-flex;
   flex: 0 0 36px;
   justify-content: center;
@@ -135,7 +135,7 @@ textarea:focus-visible {
   background: #fff;
   color: var(--green);
 }
-.nav-toggle:hover {
+.icon-btn.nav-toggle:hover {
   background: var(--mint);
   color: var(--green);
 }
