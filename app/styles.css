@@ -4198,41 +4198,45 @@ th[aria-sort="descending"] .sort-btn:after {
   white-space: nowrap;
 }
 .reports .report-data-view > .table-scroll > .data-table.projects {
-  width: 1540px;
+  width: max-content;
   min-width: 100%;
-  table-layout: fixed;
+  table-layout: auto;
 }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(1),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(1) { width: 85px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(1) { width: 110px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(2),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(2) { width: 220px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(2) { width: 240px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(3),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(3) { width: 75px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(3) { width: 90px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(4),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(4) { width: 82px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(4) { width: 140px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(5),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(5) { width: 130px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(5) { width: 145px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(6),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(6) { width: 105px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(6) { width: 100px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(7),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(7) { width: 120px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(7) { width: 190px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(8),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(8) { width: 150px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(8) { width: 170px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(9),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(9) { width: 95px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(9) { width: 170px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(10),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(10),
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(10) { width: 190px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(11),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(11),
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(11) { width: 130px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(12),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(12) { width: 74px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(12) { width: 95px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(13),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(13) { width: 54px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(13) { width: 110px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(14),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(14) { width: 84px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(14) { width: 100px; }
 .reports .report-data-view > .table-scroll > .project-report-table th:nth-child(15),
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(15) { width: 120px; }
-.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(15) .btn.compact {
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(15) { width: 90px; }
+.reports .report-data-view > .table-scroll > .project-report-table th:nth-child(16),
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(16) { width: 130px; }
+.reports .report-data-view > .table-scroll > .project-report-table th:nth-child(17),
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(17) { width: 145px; }
+.reports .report-data-view > .table-scroll > .project-report-table td:nth-child(17) .btn.compact {
   width: 100%;
   min-width: 0;
   padding-inline: 6px;

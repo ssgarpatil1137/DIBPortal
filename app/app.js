@@ -3147,7 +3147,7 @@
         );
         vm.form.isOpexContract = isOpexContract;
         if (isOpexContract) {
-          vm.userDirectory = [];
+          vm.form.budgetType = "OPEX";
           loadUserDirectory();
           loadPlatforms(false);
           loadVendors(false);
@@ -3754,7 +3754,9 @@
       };
       vm.contractVendorOptions = function () {
         var selected = vm.form && vm.form.vendorId;
-        return (vm.vendors || []).filter(function (vendor) { return vendor && (vendor.isActive || String(vendor.vendorId) === String(selected)); });
+        var options = (vm.vendors || []).filter(function (vendor) { return vendor && (vendor.isActive || String(vendor.vendorId) === String(selected)); });
+        if (selected && vm.form.vendorName && !options.some(function (vendor) { return String(vendor.vendorId) === String(selected); })) options.push({ vendorId: selected, name: vm.form.vendorName, isActive: true });
+        return options;
       };
       vm.addContractVendorInline = function () {
         var name = String(vm.form && vm.form.newVendorName || "").trim();
@@ -5007,7 +5009,9 @@
           redraw();
           $timeout(function () { window.jQuery("select[falcon-select2]").trigger("change.select2"); }, 0, false);
         }
-        if (vm.demo) { vm.userDirectory = vm.userDirectory || []; keepCurrentSelections(); return $q.when(); }
+        vm.userDirectory = vm.userDirectory || [];
+        keepCurrentSelections();
+        if (vm.demo) return $q.when();
         return $http.get("api/portfolio/user-directory").then(function (response) {
           vm.userDirectory = response.data || [];
           keepCurrentSelections();
