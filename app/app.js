@@ -302,7 +302,7 @@
         },
       ];
       vm.navTabs = [];
-      vm.navOpen = false;
+      vm.navOpen = true;
       vm.stages = ["ITA", "Design", "Develop", "UAT", "Staging", "Live"];
       vm.metrics = {
         projectsRegistered: 0,
@@ -449,7 +449,7 @@
         vm.contractYearFilter = "";
         vm.tab = "portfolio";
         vm.reportSection = "overview";
-        vm.navOpen = false;
+        vm.navOpen = true;
       }
       vm.authTitle = function () { return vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Complete required reset" : { login: "Sign in", setup: "Create your password", reset: "Verify your identity", complete: "Choose a new password" }[vm.auth.mode]; };
       vm.authHelp = function () { return vm.auth.mode === "login" ? "Use your synchronized Active Directory email ID." : vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Set a new password and recovery question before entering the portal." : "This anonymous step is protected by your stored security challenge."; };
@@ -611,7 +611,6 @@
         vm.contractReportStatusFilter = navigation.contractReportStatusFilter || "";
         vm.selectedVendorKey = navigation.selectedVendorKey || "";
         vm.vendor360 = null;
-        vm.navOpen = false;
       }
       function restoreBrowserNavigation(event) {
         var navigation = event.state && event.state.dfmNavigation;
@@ -638,7 +637,6 @@
       vm.setTab = function (tabId) {
         vm.tab = tabId;
         if (tabId === "reports") vm.reportSection = "overview";
-        vm.navOpen = false;
         saveBrowserNavigation(false);
         if (tabId === "currencies") loadCurrencies(true);
         if (tabId === "vendors") loadVendors(true);
@@ -652,7 +650,6 @@
         if (!vm.reportSections[section]) return;
         vm.tab = "reports";
         vm.reportSection = section;
-        vm.navOpen = false;
         if (section === "projects" && filter === "all") {
           vm.reportProjectSearch = "";
           vm.reportProjectStatusFilter = "";
@@ -2628,7 +2625,6 @@
         if (!vendor) return;
         vm.tab = "reports";
         vm.reportSection = "vendor";
-        vm.navOpen = false;
         vm.selectedVendorKey = vendor.key;
         vm.vendor360Tab = "projects";
         vm.vendor360Search = "";
