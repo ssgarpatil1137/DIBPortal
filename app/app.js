@@ -127,7 +127,7 @@
       vm.reportProjectStatusFilter = "";
       vm.reportProjectBudgetTypeFilter = "";
       vm.reportProjectPlatformFilter = "";
-      vm.reportProjectDepartmentFilter = "";
+      vm.reportProjectDepartmentFilter = undefined;
       vm.reportPlatformOptions = [];
       vm.reportDepartmentOptions = [];
       vm.platformReportRows = [];
@@ -138,12 +138,12 @@
       vm.reportProjectFilteredCount = 0;
       vm.visibleReportProjects = [];
       vm.reportProjectSort = { key: "projectName", desc: false };
-      vm.expenditureYear = "";
+      vm.expenditureYear = undefined;
       vm.expenditureStartDate = null;
       vm.expenditureEndDate = null;
       vm.expenditureDimension = "department";
-      vm.expenditureDepartmentFilter = null;
-      vm.expenditurePlatformFilter = "";
+      vm.expenditureDepartmentFilter = undefined;
+      vm.expenditurePlatformFilter = undefined;
       vm.expenditureYearOptions = [];
       vm.expenditurePlatformOptions = [];
       vm.dimensionExpenditureRows = [];
@@ -428,6 +428,7 @@
         vm.reportProjectStatusFilter = "";
         vm.reportProjectBudgetTypeFilter = "";
         vm.reportProjectPlatformFilter = "";
+        vm.reportProjectDepartmentFilter = undefined;
         vm.reportProjectPage = 1;
         vm.reportProjectSort = { key: "projectName", desc: false };
         vm.platformReportSearch = "";
@@ -661,6 +662,7 @@
           vm.reportProjectStatusFilter = "";
           vm.reportProjectBudgetTypeFilter = "";
           vm.reportProjectPlatformFilter = "";
+          vm.reportProjectDepartmentFilter = undefined;
           vm.reportProjectPage = 1;
         }
         if (section === "vendor") {
@@ -2555,7 +2557,7 @@
         vm.expenditureSummary = summary;
       };
       vm.filterExpenditureDepartment = function (department) {
-        vm.expenditureDepartmentFilter = department || null;
+        vm.expenditureDepartmentFilter = department || undefined;
         vm.updateExpenditureReport();
       };
       vm.openExpenditureProject = function (row) {
