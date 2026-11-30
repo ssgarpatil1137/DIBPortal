@@ -4909,6 +4909,7 @@
         vm.toastIsError = false;
       };
       var iconTimer;
+      var iconObserver;
       function redraw() {
         if (iconTimer) $timeout.cancel(iconTimer);
         iconTimer = $timeout(function () {
@@ -4921,6 +4922,24 @@
       }
       function refreshIcons() {
         if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 1.8 } });
+      }
+      function startIconObserver() {
+        refreshIcons();
+        if (!window.MutationObserver || !document.body) return;
+        var refreshPending = false;
+        iconObserver = new window.MutationObserver(function (mutations) {
+          var hasIcons = mutations.some(function (mutation) {
+            if (mutation.type === "attributes") return mutation.target.hasAttribute("data-lucide");
+            return Array.prototype.some.call(mutation.addedNodes, function (node) {
+              return node.nodeType === 1 && (node.hasAttribute("data-lucide") || node.querySelector("[data-lucide]"));
+            });
+          });
+          if (!hasIcons || refreshPending) return;
+          refreshPending = true;
+          $timeout(function () { refreshPending = false; refreshIcons(); }, 0, false);
+        });
+        iconObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-lucide"] });
+        $scope.$on("$destroy", function () { iconObserver.disconnect(); });
       }
       function loadDashboard() {
         return $http.get("api/portfolio/dashboard", { params: { _: Date.now() } }).then(function (response) {
@@ -5366,6 +5385,7 @@
       });
 
       initializeBrowserNavigation();
+      startIconObserver();
       if (!restoreSession()) {
         prepareProjects();
         vm.updateView();
