@@ -639,6 +639,7 @@
         vm.tab = tabId;
         if (tabId === "reports") vm.reportSection = "overview";
         vm.navOpen = false;
+        saveBrowserNavigation(false);
         if (tabId === "currencies") loadCurrencies(true);
         if (tabId === "vendors") loadVendors(true);
         if (tabId === "platforms") loadPlatforms(true);
@@ -646,7 +647,6 @@
         if (tabId === "roles") loadRoles(true);
         vm.updateView(true);
         redraw();
-        saveBrowserNavigation(false);
       };
       vm.navigateReport = function (section, filter) {
         if (!vm.reportSections[section]) return;
@@ -676,8 +676,8 @@
           vm.updateContractRegisterView();
         }
         if (section === "projects" || section === "platform-contracts" || section === "contract-register") vm.updateReportProjectView();
-        redraw();
         saveBrowserNavigation(false);
+        redraw();
       };
       vm.money = function (value) {
         var amount = Number(value) || 0;
@@ -2089,9 +2089,9 @@
         vm.reportProjectPlatformFilter = row ? row.key : "";
         vm.reportSection = "projects";
         vm.tab = "reports";
+        saveBrowserNavigation(false);
         vm.updateReportProjectView();
         redraw();
-        saveBrowserNavigation(false);
       };
       vm.updatePlatformReportView = function (keepPage) {
         var query = String(vm.platformReportSearch || "").trim().toLowerCase();
@@ -2633,17 +2633,17 @@
         vm.vendor360Tab = "projects";
         vm.vendor360Search = "";
         vm.vendor360Page = 1;
+        saveBrowserNavigation(false);
         refreshVendor360();
         vm.updateVendor360View();
         redraw();
-        saveBrowserNavigation(false);
         scrollToReportElement("vendor-spend");
       };
       vm.closeVendor360 = function () {
         vm.selectedVendorKey = "";
         vm.vendor360 = null;
-        redraw();
         saveBrowserNavigation(true);
+        redraw();
         scrollToReportElement("vendor-spend");
       };
       vm.setVendor360Tab = function (tab) {
