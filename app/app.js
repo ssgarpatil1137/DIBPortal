@@ -143,8 +143,9 @@
       vm.expenditureEndDate = null;
       vm.expenditureDimension = "department";
       vm.expenditureDepartmentFilter = "";
+      vm.expenditurePlatformFilter = "";
       vm.expenditureYearOptions = [];
-      vm.yearlyExpenditureRows = [];
+      vm.expenditurePlatformOptions = [];
       vm.dimensionExpenditureRows = [];
       vm.departmentProjectRows = [];
       vm.expenditureSummary = { invoiceCount: 0, capex: 0, opex: 0, total: 0 };
@@ -2462,22 +2463,24 @@
         return rows;
       }
       vm.expenditureDimensionLabel = function () {
-        return { department: "Department", vendor: "Vendor", platform: "Platform", project: "Project" }[vm.expenditureDimension] || "Department";
+        return { year: "Year", department: "Department", vendor: "Vendor", platform: "Platform", project: "Project" }[vm.expenditureDimension] || "Department";
       };
       vm.updateExpenditureReport = function () {
         var projectsById = {};
         var years = {};
-        var annual = {};
         var dimensions = {};
         var departmentProjects = {};
         var summary = { invoiceCount: 0, capex: 0, opex: 0, total: 0 };
         var startDate = localDateOnly(vm.expenditureStartDate);
         var endDate = localDateOnly(vm.expenditureEndDate);
-        var departmentFilter = String(vm.expenditureDepartmentFilter || "");
+        var departmentFilter = vm.expenditureDimension === "department" ? String(vm.expenditureDepartmentFilter || "") : "";
+        var platformFilter = vm.expenditureDimension === "platform" ? String(vm.expenditurePlatformFilter || "") : "";
+        var platformOptions = [];
         function addUnique(list, value) {
           if (value && list.indexOf(value) < 0) list.push(value);
         }
         (vm.projects || []).forEach(function (project) { projectsById[String(project.projectId)] = project; });
+        (vm.platforms || []).forEach(function (platform) { addUnique(platformOptions, platform.name); });
         (vm.vendorInvoiceSource || []).forEach(function (invoice) {
           if (sameStatus(invoice.invoiceStatus, "Rejected")) return;
           var invoiceDate = localDateOnly(invoice.invoiceDate || invoice.createdUtc);
@@ -2488,23 +2491,21 @@
           var platformName = vm.projectPlatformName(project);
           var platformDepartment = vm.projectPlatformDepartment(project);
           var departmentName = vm.departmentDisplayName(invoice.department) || platformDepartment || "Not supplied";
+          if (platformName !== "Not assigned") addUnique(platformOptions, platformName);
+          if (vm.expenditureYear && vm.expenditureYear !== year) return;
+          if (departmentFilter && departmentName !== departmentFilter && platformDepartment !== departmentFilter) return;
+          if (platformFilter && platformName !== platformFilter) return;
           var budgetType = project && (vm.isOpexContract(project) || String(project.budgetType || "").toUpperCase() === "OPEX") ? "OPEX" : "CAPEX";
           var amount = parseNumericInput(invoice.invoiceAmount) || 0;
-          var yearRow = annual[year] || (annual[year] = { year: year, invoiceCount: 0, capex: 0, opex: 0, total: 0, platforms: [], departments: [] });
-          yearRow.invoiceCount++;
-          yearRow[budgetType.toLowerCase()] += amount;
-          yearRow.total += amount;
-          addUnique(yearRow.platforms, platformName !== "Not assigned" ? platformName : "");
-          addUnique(yearRow.departments, departmentName);
-          if (vm.expenditureYear && vm.expenditureYear !== year) return;
           summary.invoiceCount++;
           summary[budgetType.toLowerCase()] += amount;
           summary.total += amount;
           var dimension = vm.expenditureDimension;
-          var name = dimension === "department" ? departmentName
-            : dimension === "vendor" ? (invoice.vendorName || (project && project.vendorName) || "Not supplied")
-              : dimension === "platform" ? platformName
-                : (project ? vm.projectDisplayId(project) + " · " + project.projectName : "Project not supplied");
+          var name = dimension === "year" ? year
+            : dimension === "department" ? departmentName
+              : dimension === "vendor" ? (invoice.vendorName || (project && project.vendorName) || "Not supplied")
+                : dimension === "platform" ? platformName
+                  : (project ? vm.projectDisplayId(project) + " · " + project.projectName : "Project not supplied");
           var key = name.toLowerCase();
           var row = dimensions[key] || (dimensions[key] = { name: name, projectId: dimension === "project" && project ? project.projectId : null, invoiceCount: 0, capex: 0, opex: 0, total: 0, platforms: [], departments: [], projectIds: [] });
           row.invoiceCount++;
@@ -2541,13 +2542,8 @@
           });
         }
         vm.expenditureYearOptions = Object.keys(years).sort().reverse();
+        vm.expenditurePlatformOptions = platformOptions.sort(function (a, b) { return a.localeCompare(b); });
         vm.expenditureDepartmentOptions = reportDepartmentOptions();
-        vm.yearlyExpenditureRows = Object.keys(annual).map(function (year) {
-          var row = annual[year];
-          row.platformSummary = row.platforms.join(", ");
-          row.departmentSummary = row.departments.join(", ");
-          return row;
-        }).sort(function (a, b) { return Number(b.year) - Number(a.year); });
         vm.dimensionExpenditureRows = Object.keys(dimensions).map(function (key) {
           var row = dimensions[key];
           row.platformSummary = row.platforms.join(", ");
@@ -4029,7 +4025,7 @@
           rows = vendorInvoiceSourceRows();
         } else if (section === "financial-years") {
           columns = [csvColumn("Breakdown", "breakdown"), csvColumn("Year or Group", "name"), csvColumn("Platforms", "platformSummary"), csvColumn("Departments", "departmentSummary"), csvColumn("CAPEX", "capex"), csvColumn("OPEX", "opex"), csvColumn("Total", "total"), csvColumn("Invoice Count", "invoiceCount")];
-          rows = vm.yearlyExpenditureRows.map(function (row) { return angular.extend({ breakdown: "Year", name: row.year }, row); }).concat(vm.dimensionExpenditureRows.map(function (row) { return angular.extend({ breakdown: vm.expenditureDimensionLabel() }, row); }));
+          rows = vm.dimensionExpenditureRows.map(function (row) { return angular.extend({ breakdown: vm.expenditureDimensionLabel(), name: row.name }, row); });
         } else {
           columns = [csvColumn("Metric", "metric"), csvColumn("Value", "value")];
           rows = [
