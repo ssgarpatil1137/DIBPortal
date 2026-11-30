@@ -131,6 +131,17 @@ textarea:focus-visible {
   min-width: 36px;
   min-height: 36px;
   padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.nav-toggle:hover {
+  background: #fff;
+  color: var(--green);
+}
+.nav-toggle.icon-btn svg {
+  width: 19px;
+  height: 19px;
 }
 .workspace-sidebar {
   position: fixed;

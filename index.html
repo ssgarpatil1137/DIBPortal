@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=40" />
+    <link rel="stylesheet" href="app/styles.css?v=41" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -31,8 +31,8 @@
           ><small>Demand &amp; PET control</small>
         </div>
       </div>
-      <button class="icon-btn nav-toggle" type="button" ng-click="vm.navOpen=!vm.navOpen" ng-attr-aria-expanded="{{vm.navOpen}}" aria-controls="workspace-navigation" ng-attr-title="{{vm.navOpen ? 'Close navigation' : 'Open navigation'}}">
-        <i data-lucide="{{vm.navOpen?'x':'menu'}}"></i>
+      <button class="icon-btn nav-toggle" type="button" ng-click="vm.navOpen=!vm.navOpen" ng-attr-aria-expanded="{{vm.navOpen}}" ng-attr-aria-label="{{vm.navOpen ? 'Close navigation' : 'Open navigation'}}" aria-controls="workspace-navigation" ng-attr-title="{{vm.navOpen ? 'Close navigation' : 'Open navigation'}}">
+        <i data-lucide="{{vm.navOpen?'panel-left-close':'panel-left-open'}}"></i>
       </button>
       <div class="user-area">
         <span class="role-badge">{{(vm.session.roles || ['Requestor']).join(', ').replace('Master','Admin')}}</span>
@@ -44,7 +44,6 @@
     <aside id="workspace-navigation" class="workspace-sidebar" ng-if="vm.session" ng-class="{open:vm.navOpen}" ng-attr-aria-hidden="{{!vm.navOpen}}">
       <div class="sidebar-head">
         <strong>{{vm.tab==='reports'?'Portfolio reports':'Workspace'}}</strong>
-        <button type="button" class="icon-btn" title="Close navigation" aria-label="Close navigation" ng-click="vm.navOpen=false"><i data-lucide="x"></i></button>
       </div>
       <nav class="report-sidebar-nav" ng-if="vm.tab==='reports'" aria-label="Portfolio reports">
         <div class="report-nav-group report-workspace-links">
