@@ -634,9 +634,13 @@
         window.addEventListener("popstate", restoreBrowserNavigation);
         $scope.$on("$destroy", function () { window.removeEventListener("popstate", restoreBrowserNavigation); });
       }
+      function closeNavigationAfterSelection() {
+        if (window.matchMedia && window.matchMedia("(max-width: 999px)").matches) vm.navOpen = false;
+      }
       vm.setTab = function (tabId) {
         vm.tab = tabId;
         if (tabId === "reports") vm.reportSection = "overview";
+        closeNavigationAfterSelection();
         saveBrowserNavigation(false);
         if (tabId === "currencies") loadCurrencies(true);
         if (tabId === "vendors") loadVendors(true);
@@ -650,6 +654,7 @@
         if (!vm.reportSections[section]) return;
         vm.tab = "reports";
         vm.reportSection = section;
+        closeNavigationAfterSelection();
         if (section === "projects" && filter === "all") {
           vm.reportProjectSearch = "";
           vm.reportProjectStatusFilter = "";
@@ -2086,6 +2091,7 @@
         vm.reportProjectPlatformFilter = row ? row.key : "";
         vm.reportSection = "projects";
         vm.tab = "reports";
+        closeNavigationAfterSelection();
         saveBrowserNavigation(false);
         vm.updateReportProjectView();
         redraw();
@@ -2625,6 +2631,7 @@
         if (!vendor) return;
         vm.tab = "reports";
         vm.reportSection = "vendor";
+        closeNavigationAfterSelection();
         vm.selectedVendorKey = vendor.key;
         vm.vendor360Tab = "projects";
         vm.vendor360Search = "";

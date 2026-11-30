@@ -206,6 +206,39 @@ textarea:focus-visible {
   background: rgba(8, 28, 23, 0.34);
   cursor: pointer;
 }
+@media (min-width: 1000px) {
+  .workspace-sidebar {
+    width: 264px;
+    background: var(--wash);
+    box-shadow: none;
+    transform: none;
+    visibility: visible;
+    transition: width 180ms ease;
+  }
+  .workspace-sidebar:not(.open) {
+    width: 0;
+    overflow: hidden;
+    border-right: 0;
+    visibility: hidden;
+  }
+  .workspace-sidebar.open {
+    width: 264px;
+  }
+  .workspace-sidebar.open ~ main {
+    width: calc(100% - 264px);
+    max-width: none;
+    margin: 0 0 0 264px;
+  }
+  main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    transition: width 180ms ease, margin-left 180ms ease;
+  }
+  .workspace-scrim {
+    display: none;
+  }
+}
 svg {
   width: 17px;
   height: 17px;
