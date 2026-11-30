@@ -580,6 +580,60 @@
         var hasDelegatedTasks = (vm.delegators || []).length > 0;
         vm.navTabs = vm.tabs.filter(function (tab) { return !tab.roles || tab.roles.some(vm.hasRole) || (tab.id === "approvals" && hasDelegatedTasks); });
         if (!vm.navTabs.some(function (tab) { return tab.id === vm.tab; })) vm.tab = vm.navTabs.length ? vm.navTabs[0].id : "reports";
+        saveBrowserNavigation(true);
+      }
+      function currentBrowserNavigation() {
+        return {
+          tab: vm.tab,
+          reportSection: vm.reportSection,
+          reportProjectPlatformFilter: vm.reportProjectPlatformFilter || "",
+          approvalMonitorFilter: vm.approvalMonitorFilter || "",
+          contractReportStatusFilter: vm.contractReportStatusFilter || "",
+          selectedVendorKey: vm.tab === "reports" && vm.reportSection === "vendor" ? vm.selectedVendorKey || "" : "",
+        };
+      }
+      function saveBrowserNavigation(replace) {
+        var navigation = currentBrowserNavigation();
+        var existing = window.history.state && window.history.state.dfmNavigation;
+        if (!replace && existing && angular.equals(existing, navigation)) return;
+        var state = { dfmNavigation: navigation };
+        try {
+          if (replace) window.history.replaceState(state, "", window.location.href);
+          else window.history.pushState(state, "", window.location.href);
+        } catch (ignore) { }
+      }
+      function applyBrowserNavigation(navigation) {
+        if (!navigation) return;
+        vm.tab = navigation.tab || "portfolio";
+        vm.reportSection = vm.reportSections[navigation.reportSection] ? navigation.reportSection : "overview";
+        vm.reportProjectPlatformFilter = navigation.reportProjectPlatformFilter || "";
+        vm.approvalMonitorFilter = navigation.approvalMonitorFilter || "";
+        vm.contractReportStatusFilter = navigation.contractReportStatusFilter || "";
+        vm.selectedVendorKey = navigation.selectedVendorKey || "";
+        vm.vendor360 = null;
+        vm.navOpen = false;
+      }
+      function restoreBrowserNavigation(event) {
+        var navigation = event.state && event.state.dfmNavigation;
+        if (!navigation) return;
+        $scope.$applyAsync(function () {
+          applyBrowserNavigation(navigation);
+          if (vm.tab === "reports") {
+            if (vm.reportSection === "approval") vm.updateApprovalMonitorView();
+            if (vm.reportSection === "contract-register") vm.updateContractRegisterView();
+            if (vm.reportSection === "projects" || vm.reportSection === "platform-contracts" || vm.reportSection === "contract-register") vm.updateReportProjectView();
+            if (vm.selectedVendorKey) { refreshVendor360(); vm.updateVendor360View(); }
+          }
+          vm.updateView(true);
+          redraw();
+        });
+      }
+      function initializeBrowserNavigation() {
+        var navigation = window.history.state && window.history.state.dfmNavigation;
+        if (navigation) applyBrowserNavigation(navigation);
+        saveBrowserNavigation(true);
+        window.addEventListener("popstate", restoreBrowserNavigation);
+        $scope.$on("$destroy", function () { window.removeEventListener("popstate", restoreBrowserNavigation); });
       }
       vm.setTab = function (tabId) {
         vm.tab = tabId;
@@ -592,6 +646,7 @@
         if (tabId === "roles") loadRoles(true);
         vm.updateView(true);
         redraw();
+        saveBrowserNavigation(false);
       };
       vm.navigateReport = function (section, filter) {
         if (!vm.reportSections[section]) return;
@@ -622,6 +677,7 @@
         }
         if (section === "projects" || section === "platform-contracts" || section === "contract-register") vm.updateReportProjectView();
         redraw();
+        saveBrowserNavigation(false);
       };
       vm.money = function (value) {
         var amount = Number(value) || 0;
@@ -2035,6 +2091,7 @@
         vm.tab = "reports";
         vm.updateReportProjectView();
         redraw();
+        saveBrowserNavigation(false);
       };
       vm.updatePlatformReportView = function (keepPage) {
         var query = String(vm.platformReportSearch || "").trim().toLowerCase();
@@ -2579,12 +2636,14 @@
         refreshVendor360();
         vm.updateVendor360View();
         redraw();
+        saveBrowserNavigation(false);
         scrollToReportElement("vendor-spend");
       };
       vm.closeVendor360 = function () {
         vm.selectedVendorKey = "";
         vm.vendor360 = null;
         redraw();
+        saveBrowserNavigation(true);
         scrollToReportElement("vendor-spend");
       };
       vm.setVendor360Tab = function (tab) {
@@ -5306,6 +5365,7 @@
         if (!vm.modal) scheduleAutoRefresh();
       });
 
+      initializeBrowserNavigation();
       if (!restoreSession()) {
         prepareProjects();
         vm.updateView();
