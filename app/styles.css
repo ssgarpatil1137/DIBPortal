@@ -4154,6 +4154,17 @@ th[aria-sort="descending"] .sort-btn:after {
 .expenditure-breakdown {
   grid-template-columns: minmax(0, 1fr);
 }
+.expenditure-detail-heading {
+  position: static;
+  top: auto;
+}
+.expenditure-detail-table {
+  max-height: min(60vh, 560px);
+}
+.expenditure-detail-table .data-table {
+  width: max-content;
+  min-width: 100%;
+}
 @media (max-width: 1400px) {
   .expenditure-filter-bar {
     align-items: stretch;

@@ -142,7 +142,7 @@
       vm.expenditureStartDate = null;
       vm.expenditureEndDate = null;
       vm.expenditureDimension = "department";
-      vm.expenditureDepartmentFilter = "";
+      vm.expenditureDepartmentFilter = null;
       vm.expenditurePlatformFilter = "";
       vm.expenditureYearOptions = [];
       vm.expenditurePlatformOptions = [];
@@ -2555,7 +2555,7 @@
         vm.expenditureSummary = summary;
       };
       vm.filterExpenditureDepartment = function (department) {
-        vm.expenditureDepartmentFilter = department || "";
+        vm.expenditureDepartmentFilter = department || null;
         vm.updateExpenditureReport();
       };
       vm.openExpenditureProject = function (row) {

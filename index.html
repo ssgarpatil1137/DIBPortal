@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=48" />
+    <link rel="stylesheet" href="app/styles.css?v=50" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -848,7 +848,7 @@
               <label class="expenditure-filter-field">From<input type="date" ng-model="vm.expenditureStartDate" ng-change="vm.updateExpenditureReport()" aria-label="Start date" /></label>
               <label class="expenditure-filter-field">To<input type="date" ng-model="vm.expenditureEndDate" ng-change="vm.updateExpenditureReport()" aria-label="End date" /></label>
               <label class="expenditure-filter-field">Breakdown<select ng-model="vm.expenditureDimension" ng-change="vm.updateExpenditureReport()" aria-label="Group expenditure by"><option value="year">Year</option><option value="department">Department</option><option value="vendor">Vendor</option><option value="platform">Platform</option><option value="project">Project</option></select></label>
-              <label class="expenditure-filter-field" ng-if="vm.expenditureDimension==='department'">Department<select ng-model="vm.expenditureDepartmentFilter" ng-options="department as department for department in vm.expenditureDepartmentOptions" ng-change="vm.updateExpenditureReport()" aria-label="Filter by department"><option value="">All departments</option></select></label>
+              <label class="expenditure-filter-field" ng-if="vm.expenditureDimension==='department'">Department<select ng-model="vm.expenditureDepartmentFilter" ng-options="department as department for department in vm.expenditureDepartmentOptions" ng-change="vm.updateExpenditureReport()" aria-label="Filter by department"><option ng-value="null">All departments</option></select></label>
               <label class="expenditure-filter-field" ng-if="vm.expenditureDimension==='platform'">Platform<select ng-model="vm.expenditurePlatformFilter" ng-options="platform as platform for platform in vm.expenditurePlatformOptions" ng-change="vm.updateExpenditureReport()" aria-label="Filter by platform"><option value="">All platforms</option></select></label>
             </div>
           </div>
@@ -864,12 +864,14 @@
               <tr ng-if="!vm.dimensionExpenditureRows.length"><td ng-attr-colspan="{{vm.expenditureDimension==='department'||vm.expenditureDimension==='project'?8:7}}"><div class="empty inline-empty">No expenditure breakdown is available for this period.</div></td></tr>
             </tbody></table></div></article>
           </div>
-          <div class="table-scroll" ng-if="vm.expenditureDimension==='department'&&vm.expenditureDepartmentFilter">
-            <div class="section-bar"><div><h3>{{vm.expenditureDepartmentFilter}} projects and contracts</h3><span>{{vm.departmentProjectRows.length}} records match invoice or linked platform department</span></div><button type="button" class="btn compact secondary" ng-click="vm.filterExpenditureDepartment('')"><i data-lucide="x"></i>Clear department filter</button></div>
-            <table class="data-table"><thead><tr><th>Project / contract</th><th>Type</th><th>Contract number</th><th>Contract year</th><th>Vendor</th><th>Platform</th><th>Platform department</th><th>Invoice department</th><th>CAPEX</th><th>OPEX</th><th>Total</th><th>Invoices</th><th>Action</th></tr></thead><tbody>
+          <div class="expenditure-project-details" ng-if="vm.expenditureDimension==='department'&&vm.expenditureDepartmentFilter">
+            <div class="section-bar expenditure-detail-heading"><div><h3>{{vm.expenditureDepartmentFilter}} projects and contracts</h3><span>{{vm.departmentProjectRows.length}} records match invoice or linked platform department</span></div><button type="button" class="btn compact secondary" ng-click="vm.filterExpenditureDepartment('')"><i data-lucide="x"></i>Clear department filter</button></div>
+            <div class="table-scroll expenditure-detail-table">
+              <table class="data-table"><thead><tr><th>Project / contract</th><th>Type</th><th>Contract number</th><th>Contract year</th><th>Vendor</th><th>Platform</th><th>Platform department</th><th>Invoice department</th><th>CAPEX</th><th>OPEX</th><th>Total</th><th>Invoices</th><th>Action</th></tr></thead><tbody>
               <tr ng-repeat="row in vm.departmentProjectRows track by row.projectId"><td>{{row.projectDisplayId}}<small>{{row.projectName}}</small></td><td>{{row.projectType}}</td><td>{{row.contractNumber||'—'}}</td><td>{{row.contractYear||'—'}}</td><td>{{row.vendorName||'—'}}</td><td>{{row.platform}}</td><td>{{row.platformDepartment}}</td><td>{{row.invoiceDepartments.join(', ')||'—'}}</td><td>{{vm.money(row.capex)}}</td><td>{{vm.money(row.opex)}}</td><td>{{vm.money(row.total)}}</td><td>{{row.invoiceCount}}</td><td><button type="button" class="btn compact secondary" ng-click="vm.openExpenditureProject(row)"><i data-lucide="bar-chart-3"></i>Details</button></td></tr>
               <tr ng-if="!vm.departmentProjectRows.length"><td colspan="13"><div class="empty inline-empty">No projects or contracts match this department and date range.</div></td></tr>
-            </tbody></table>
+              </tbody></table>
+            </div>
           </div>
         </div>
         <div class="approval-monitoring" id="approval-monitoring" ng-if="vm.reportSection==='approval'">
@@ -2204,6 +2206,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=62"></script>
+    <script src="app/app.js?v=63"></script>
   </body>
 </html>
