@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=45" />
+    <link rel="stylesheet" href="app/styles.css?v=46" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -110,30 +110,30 @@
       </section>
 
       <section class="metrics executive-kpis" ng-if="vm.tab==='reports'&&vm.reportSection==='overview'" aria-label="Executive portfolio KPIs">
-        <button type="button" class="metric executive-kpi" ng-click="vm.navigateReport('projects','all')">
+        <article class="metric executive-kpi">
           <span class="metric-icon green"><i data-lucide="folder-kanban"></i></span>
           <span class="metric-copy"><span>Registered Projects</span><strong>{{vm.reportMetrics.projectsRegistered}}</strong><small>{{vm.reportMetrics.activeProjects}} currently active</small></span>
-        </button>
-        <button type="button" class="metric executive-kpi" ng-click="vm.navigateReport('financial-pets')">
+        </article>
+        <article class="metric executive-kpi">
           <span class="metric-icon gold"><i data-lucide="file-check-2"></i></span>
           <span class="metric-copy"><span>Approved PETs</span><strong>{{vm.reportMetrics.petsApproved}}</strong><small>{{vm.reportMetrics.petsOnTrack}} awaiting action</small></span>
-        </button>
-        <button type="button" class="metric executive-kpi" ng-click="vm.navigateReport('financial-invoices')">
+        </article>
+        <article class="metric executive-kpi">
           <span class="metric-icon blue"><i data-lucide="receipt-text"></i></span>
           <span class="metric-copy"><span>Invoices Raised</span><strong>{{vm.reportMetrics.invoicesRaised}}</strong><small>{{vm.reportMetrics.invoicesOutstanding}} outstanding</small></span>
-        </button>
-        <button type="button" class="metric executive-kpi" ng-click="vm.navigateReport('approval','cam')">
+        </article>
+        <article class="metric executive-kpi">
           <span class="metric-icon gold"><i data-lucide="file-clock"></i></span>
           <span class="metric-copy"><span>CAM Pending</span><strong>{{vm.approvalMonitorReady()?vm.approvalMonitorSummary.cam.count:'—'}}</strong><small>{{vm.approvalMonitorReady()?vm.money(vm.approvalMonitorSummary.cam.total):'Loading pending value'}}</small></span>
-        </button>
-        <button type="button" class="metric executive-kpi" ng-click="vm.navigateReport('approval','lpo')">
+        </article>
+        <article class="metric executive-kpi">
           <span class="metric-icon blue"><i data-lucide="scroll-text"></i></span>
           <span class="metric-copy"><span>LPO Pending</span><strong>{{vm.approvalMonitorReady()?vm.approvalMonitorSummary.lpo.count:'—'}}</strong><small>{{vm.approvalMonitorReady()?vm.money(vm.approvalMonitorSummary.lpo.total):'Loading pending value'}}</small></span>
-        </button>
-        <button type="button" class="metric executive-kpi" ng-click="vm.navigateReport('contract-register','active')">
+        </article>
+        <article class="metric executive-kpi">
           <span class="metric-icon green"><i data-lucide="file-text"></i></span>
           <span class="metric-copy"><span>Active OPEX Contracts</span><strong>{{vm.activeOpexContractCount}}</strong><small>Open and in-date contracts</small></span>
-        </button>
+        </article>
       </section>
 
       <section ng-if="vm.tab==='portfolio'" class="workspace project-register-workspace">

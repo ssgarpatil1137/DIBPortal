@@ -3936,13 +3936,7 @@ th[aria-sort="descending"] .sort-btn:after {
   padding: 10px;
   color: var(--ink);
   text-align: left;
-  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
-}
-.executive-kpi:hover,
-.executive-kpi:focus-visible {
-  border-color: var(--green-2);
-  background: #fbfdfc;
-  box-shadow: 0 4px 14px rgba(18, 55, 43, .08);
+  cursor: default;
 }
 .executive-kpi .metric-icon {
   width: 34px;
