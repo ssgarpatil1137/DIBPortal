@@ -220,7 +220,7 @@ textarea:focus-visible {
 @media (min-width: 1000px) {
   .workspace-sidebar {
     width: 264px;
-    background: var(--wash);
+    background: var(--paper);
     box-shadow: none;
     transform: none;
     visibility: visible;
