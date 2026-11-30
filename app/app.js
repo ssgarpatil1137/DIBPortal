@@ -325,6 +325,7 @@
       vm.projects = [];
 
       vm.pageTitle = function () {
+        if (vm.tab === "reports") return (vm.reportSections[vm.reportSection] || vm.reportSections.overview).title;
         return {
           portfolio: "Projects & financial workflow",
           approvals: "PET review & approval queue",
@@ -333,7 +334,6 @@
           vendors: "Vendor maintenance",
           platforms: "Platform maintenance",
           roles: "User management",
-          reports: "Dashboard",
         }[vm.tab];
       };
       function clearSessionData() {
