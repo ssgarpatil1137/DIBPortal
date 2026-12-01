@@ -2359,6 +2359,10 @@ main {
 .budget-register td:nth-child(2) { width: 130px; }
 .budget-register th:nth-child(3),
 .budget-register td:nth-child(3) { width: auto; }
+.budget-register td:nth-child(3) .wide-cell {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .budget-register th:nth-child(4),
 .budget-register td:nth-child(4),
 .budget-register th:nth-child(5),
