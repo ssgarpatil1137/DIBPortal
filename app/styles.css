@@ -2360,6 +2360,7 @@ main {
 .budget-register th:nth-child(3),
 .budget-register td:nth-child(3) { width: auto; }
 .budget-register td:nth-child(3) .wide-cell {
+  max-width: 520px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
