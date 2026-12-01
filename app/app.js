@@ -116,7 +116,7 @@
       var maxUploadBytes = 50 * 1024 * 1024;
       vm.budgetSearch = "";
       vm.budgetPage = 1;
-      vm.budgetPageSize = 10;
+      vm.budgetPageSize = 50;
       vm.budgetPageCount = 1;
       vm.budgetFilteredCount = 0;
       vm.visibleBudgets = [];
