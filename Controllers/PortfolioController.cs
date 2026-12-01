@@ -1543,13 +1543,14 @@ DELETE FROM dbo.Invoices WHERE InvoiceId=@InvoiceId;",
             var description = (value.Description ?? "").Trim();
             if (description.Length == 0) return BadRequest("Description is required.");
             if (value.Budget < 0) return BadRequest("Budget must be zero or greater.");
+            if (value.ActualUtilization.HasValue && value.ActualUtilization.Value < 0) return BadRequest("Actual Utilization must be zero or greater.");
             var current = Db.Query("SELECT Budget,Utilization,AvailableBudget FROM dbo.BudgetSources WHERE BudgetSourceId=@Id", P("@Id", budgetSourceId)).FirstOrDefault();
             if (current == null) return NotFound();
             var oldBudget = Convert.ToDecimal(current["Budget"]);
             var utilization = Convert.ToDecimal(current["Utilization"]);
             var available = Convert.ToDecimal(current["AvailableBudget"]) + (value.Budget - oldBudget);
             if (available < 0) return BadRequest("Budget cannot be below the amount already utilized or reserved.");
-            Db.Execute("EXEC dbo.sp_UpdateBudget @Id,@Description,@Budget,@Utilization,@Available,@User", P("@Id", budgetSourceId), P("@Description", description), P("@Budget", value.Budget), P("@Utilization", utilization), P("@Available", available), P("@User", User.Identity.Name));
+            Db.Execute("EXEC dbo.sp_UpdateBudget @Id,@Description,@Budget,@Utilization,@Available,@User,@ActualUtilization", P("@Id", budgetSourceId), P("@Description", description), P("@Budget", value.Budget), P("@Utilization", utilization), P("@Available", available), P("@User", User.Identity.Name), P("@ActualUtilization", value.ActualUtilization));
             return Ok();
         }
 
@@ -1569,8 +1570,8 @@ DELETE FROM dbo.Invoices WHERE InvoiceId=@InvoiceId;",
                 // Same columns and validation as the CAPEX/OPEX CSV template.
                 var rows = new List<List<string>>
                 {
-                    new List<string> { "Type", "ID", "Description", "Budget", "Utilization", "Available Budget", "Locked Amt", "Budget after Locked Amt", "Claim Amt", "Net Balance" },
-                    new List<string> { budgetType, externalId, (value.Description ?? "").Trim(), SourceAmountText(value.Budget), SourceAmountText(value.Utilization), SourceAmountText(value.AvailableBudget),
+                    new List<string> { "Type", "ID", "Description", "Budget", "Actual Utilization", "Available Budget", "Locked Amt", "Budget after Locked Amt", "Claim Amt", "Net Balance" },
+                    new List<string> { budgetType, externalId, (value.Description ?? "").Trim(), SourceAmountText(value.Budget), SourceAmountText(value.ActualUtilization ?? value.Utilization), SourceAmountText(value.AvailableBudget),
                         SourceAmountText(value.LockedAmount), SourceAmountText(value.BudgetAfterLocked), SourceAmountText(value.ClaimAmount), SourceAmountText(value.NetBalance) }
                 };
                 CsvBulkImporter.ImportBudgetSources(rows, "Manual entry", User.Identity.Name);

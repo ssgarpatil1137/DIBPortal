@@ -1811,8 +1811,9 @@
       }
       function validateBudgetSourceAmounts(form) {
         if (!validateNumericInput(form && form.budget, "Budget", false)) return false;
-        if (!validateNumericInput(form && form.utilization, "Utilization", false)) return false;
+        if (!validateNumericInput(form && form.actualUtilization, "Actual Utilization", false)) return false;
         if (!validateNumericInput(form && form.availableBudget, "Available budget", false)) return false;
+        if (parseNumericInput(form.actualUtilization) < 0) { noticeError("Actual Utilization must be zero or greater."); return false; }
         return true;
       }
       function projectNeedsBudgetSelection(project) {
@@ -3619,7 +3620,7 @@
       };
       vm.budgetSourceAmountFields = [
         { key: "budget", label: "Budget", required: true },
-        { key: "utilization", label: "Utilization" },
+        { key: "actualUtilization", label: "Actual Utilization" },
         { key: "availableBudget", label: "Available Budget" },
         { key: "lockedAmount", label: "Locked Amt" },
         { key: "budgetAfterLocked", label: "Budget after Locked Amt" },
@@ -3627,7 +3628,7 @@
         { key: "netBalance", label: "Net Balance" },
       ];
       vm.openBudgetSource = function () {
-        vm.form = { budgetType: "", externalId: "", description: "" };
+        vm.form = { budgetType: "", externalId: "", description: "", actualUtilization: 0 };
         vm.modal = {
           type: "budgetSource",
           kicker: "MASTER CONTROL",
@@ -3874,7 +3875,7 @@
             kind === "attachment"
               ? "PDF, spreadsheet and image files up to 50 MB."
               : kind === "sources"
-                ? "Columns: Type (Capex/Opex), ID, Description, Budget, Utilization, Available Budget, Locked Amt, Budget after Locked Amt, Claim Amt, Net Balance. Existing sources are updated by Type + ID."
+                ? "Columns: Type (Capex/Opex), ID, Description, Budget, Actual Utilization, Available Budget, Locked Amt, Budget after Locked Amt, Claim Amt, Net Balance. Existing sources are updated by Type + ID."
                 : kind === "nonProject"
                   ? "Add a single legacy OPEX Contract line item manually by selecting an OPEX source from CAPEX / OPEX, or import multiple rows from the template. Supporting documents are optional."
               : kind === "pet"
@@ -4056,7 +4057,7 @@
         } else if (vm.tab === "approvals") {
           columns = [{ label: "Project ID", value: function (row) { return vm.projectDisplayId(row.project); } }, { label: "Project", value: function (row) { return row.project.projectName; } }, { label: "Platform", value: function (row) { return vm.projectPlatformName(row.project); } }, { label: "Platform Department", value: function (row) { return vm.projectPlatformDepartment(row.project); } }, { label: "PET", value: function (row) { return row.pet.code; } }, { label: "Status", value: function (row) { return row.pet.status; } }, { label: "Amount", value: function (row) { return row.requestedAmount; } }];
           rows = vm.approvalItems;
-        } else if (vm.tab === "budgets") { columns = [csvColumn("Type", "budgetType"), csvColumn("Source", "externalId"), csvColumn("Description", "description"), csvColumn("Budget", "budget"), csvColumn("Utilized", "utilization"), csvColumn("Available", "availableBudget")]; rows = vm.budgets; }
+        } else if (vm.tab === "budgets") { columns = [csvColumn("Type", "budgetType"), csvColumn("Source", "externalId"), csvColumn("Description", "description"), csvColumn("Budget", "budget"), csvColumn("CET Utilization", "utilization"), csvColumn("Actual Utilization", "actualUtilization"), csvColumn("Available", "availableBudget")]; rows = vm.budgets; }
         else if (vm.tab === "currencies") { columns = [csvColumn("Code", "code"), csvColumn("Name", "name"), csvColumn("Rate to Local", "rateToLocal"), csvColumn("Active", "isActive")]; rows = vm.currencies; }
         else if (vm.tab === "vendors") { columns = [csvColumn("Vendor", "name"), csvColumn("Active", "isActive"), csvColumn("Created", "createdUtc"), csvColumn("Updated", "updatedUtc")]; rows = vm.vendors; }
         else if (vm.tab === "platforms") { columns = [csvColumn("Platform", "name"), { label: "Department", value: function (row) { return vm.departmentDisplayName(row.department); } }, csvColumn("Description", "description"), csvColumn("Contracts", "contractCount"), csvColumn("Active", "isActive")]; rows = vm.platforms; }
@@ -4717,6 +4718,7 @@
           var currentAvailable = vm.selectedBudget ? parseNumericInput(vm.selectedBudget.availableBudget) : parseNumericInput(vm.form.availableBudget);
           vm.form.budget = parseNumericInput(vm.form.budget);
           vm.form.utilization = parseNumericInput(vm.form.utilization);
+          vm.form.actualUtilization = parseNumericInput(vm.form.actualUtilization);
           vm.form.availableBudget = parseNumericInput(vm.form.availableBudget);
           var savedBudget = angular.copy(vm.form);
           savedBudget.availableBudget = currentAvailable + (savedBudget.budget - currentBudget);

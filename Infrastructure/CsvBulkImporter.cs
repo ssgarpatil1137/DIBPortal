@@ -300,7 +300,7 @@ namespace DFM.Web.Infrastructure
             var budgetColumn = FirstHeader(headers, SourceBudgetAliases);
             var typeColumn = FirstHeader(headers, "budgettype", "type", "category");
             var descriptionColumn = FirstHeader(headers, "description", "budgetdescription", "details", "name");
-            var utilizationColumn = FirstHeader(headers, "utilization", "utilisation", "utilized", "utilizedamount");
+            var actualUtilizationColumn = FirstHeader(headers, "actualutilization", "actualutilisation", "utilization", "utilisation", "utilized", "utilizedamount");
             var availableColumn = FirstHeader(headers, "availablebudget", "available");
             var lockedColumn = FirstHeader(headers, "lockedamt", "lockedamount", "locked");
             var afterLockedColumn = FirstHeader(headers, "budgetafterlockedamt", "budgetafterlockedamount", "budgetafterlocked");
@@ -322,12 +322,14 @@ namespace DFM.Web.Infrastructure
                 if (type != "CAPEX" && type != "OPEX") throw new ArgumentException(line + "Budget Type must be CAPEX or OPEX.");
                 var budget = SourceAmount(row, headers, budgetColumn);
                 if (!budget.HasValue || budget.Value < 0) throw new ArgumentException(line + "Budget must be a number zero or greater.");
+                var actualUtilization = SourceAmount(row, headers, actualUtilizationColumn);
+                if (actualUtilization.HasValue && actualUtilization.Value < 0) throw new ArgumentException(line + "Actual Utilization must be zero or greater.");
                 var description = descriptionColumn == null ? "" : Get(row, headers, descriptionColumn);
                 if (description.Length > 1000) description = description.Substring(0, 1000);
                 items.Add(new BudgetSourceRow
                 {
                     Type = type, ExternalId = externalId, Description = description, Budget = budget.Value,
-                    Utilization = SourceAmount(row, headers, utilizationColumn), Available = SourceAmount(row, headers, availableColumn),
+                    ActualUtilization = actualUtilization, Available = SourceAmount(row, headers, availableColumn),
                     Locked = SourceAmount(row, headers, lockedColumn), AfterLocked = SourceAmount(row, headers, afterLockedColumn),
                     Claim = SourceAmount(row, headers, claimColumn), Net = SourceAmount(row, headers, netColumn)
                 });
@@ -340,18 +342,18 @@ namespace DFM.Web.Infrastructure
                 Db.Execute(@"MERGE dbo.BudgetSources AS t
 USING (SELECT @Type BudgetType,@ExternalId ExternalId) AS s ON t.BudgetType=s.BudgetType AND t.ExternalId=s.ExternalId
 WHEN MATCHED THEN UPDATE SET Description=NULLIF(@Description,N''),
- Utilization=ISNULL(@Utilization,t.Utilization),
+ ActualUtilization=ISNULL(@ActualUtilization,t.ActualUtilization),
  AvailableBudget=ISNULL(@Available,t.AvailableBudget+(@Budget-t.Budget)),
  LockedAmount=ISNULL(@Locked,t.LockedAmount),
  BudgetAfterLocked=ISNULL(@AfterLocked,@Budget-ISNULL(@Locked,t.LockedAmount)),
  ClaimAmount=ISNULL(@Claim,t.ClaimAmount),
  NetBalance=ISNULL(@Net,t.NetBalance+(@Budget-t.Budget)),
  Budget=@Budget, SourceFile=@File, LastSyncUtc=SYSUTCDATETIME(), UpdatedUtc=SYSUTCDATETIME()
-WHEN NOT MATCHED THEN INSERT(BudgetType,ExternalId,Description,Budget,Utilization,AvailableBudget,LockedAmount,BudgetAfterLocked,ClaimAmount,NetBalance,SourceFile,LastSyncUtc)
- VALUES(@Type,@ExternalId,NULLIF(@Description,N''),@Budget,ISNULL(@Utilization,0),ISNULL(@Available,@Budget-ISNULL(@Utilization,0)),ISNULL(@Locked,0),
-  ISNULL(@AfterLocked,@Budget-ISNULL(@Utilization,0)-ISNULL(@Locked,0)),ISNULL(@Claim,0),ISNULL(@Net,@Budget-ISNULL(@Utilization,0)-ISNULL(@Locked,0)),@File,SYSUTCDATETIME());",
+WHEN NOT MATCHED THEN INSERT(BudgetType,ExternalId,Description,Budget,ActualUtilization,AvailableBudget,LockedAmount,BudgetAfterLocked,ClaimAmount,NetBalance,SourceFile,LastSyncUtc)
+ VALUES(@Type,@ExternalId,NULLIF(@Description,N''),@Budget,ISNULL(@ActualUtilization,0),ISNULL(@Available,@Budget-ISNULL(@ActualUtilization,0)),ISNULL(@Locked,0),
+    ISNULL(@AfterLocked,@Budget-ISNULL(@ActualUtilization,0)-ISNULL(@Locked,0)),ISNULL(@Claim,0),ISNULL(@Net,@Budget-ISNULL(@ActualUtilization,0)-ISNULL(@Locked,0)),@File,SYSUTCDATETIME());",
                     P("@Type", item.Type), P("@ExternalId", item.ExternalId), P("@Description", item.Description), P("@Budget", item.Budget),
-                    P("@Utilization", item.Utilization), P("@Available", item.Available), P("@Locked", item.Locked), P("@AfterLocked", item.AfterLocked),
+                    P("@ActualUtilization", item.ActualUtilization), P("@Available", item.Available), P("@Locked", item.Locked), P("@AfterLocked", item.AfterLocked),
                     P("@Claim", item.Claim), P("@Net", item.Net), P("@File", sourceFile));
             }
             Db.Execute("INSERT dbo.AuditLog(EntityType,EntityId,ActionName,UserEmail,Detail) VALUES('BudgetSource',NULL,'CsvSync',@User,@Detail)", P("@User", user ?? "system"), P("@Detail", sourceFile + ": " + items.Count + " row(s)"));
@@ -362,7 +364,7 @@ WHEN NOT MATCHED THEN INSERT(BudgetType,ExternalId,Description,Budget,Utilizatio
         {
             public string Type, ExternalId, Description;
             public decimal Budget;
-            public decimal? Utilization, Available, Locked, AfterLocked, Claim, Net;
+            public decimal? ActualUtilization, Available, Locked, AfterLocked, Claim, Net;
         }
 
         private static string FirstHeader(Dictionary<string, int> headers, params string[] names) { return names.FirstOrDefault(headers.ContainsKey); }

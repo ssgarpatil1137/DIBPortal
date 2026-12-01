@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=51" />
+    <link rel="stylesheet" href="app/styles.css?v=52" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -613,10 +613,10 @@
         </div>
         <div class="table-scroll">
           <table class="data-table budget-register">
-            <thead><tr><th>Type</th><th>Source</th><th>Description</th><th>Budget</th><th>Utilized</th><th>Available</th><th>Locked</th><th>Net balance</th><th>Action</th></tr></thead>
+            <thead><tr><th>Type</th><th>Source</th><th>Description</th><th>Budget</th><th>CET Utilization</th><th>Actual Utilization</th><th>Available</th><th>Locked</th><th>Net balance</th><th>Action</th></tr></thead>
             <tbody>
-              <tr ng-repeat="budget in vm.visibleBudgets track by budget.budgetSourceId" ng-class="{'selected-source-row':vm.isBudgetSourceUsageOpen(budget)}"><td><span class="budget-type">{{budget.budgetType}}</span></td><td><button type="button" class="link-btn budget-source-link" title="View utilized projects" ng-click="vm.openBudgetSourceUsage(budget)">{{budget.externalId}}</button></td><td title="{{budget.description}}"><span class="truncate-cell wide-cell">{{budget.description}}</span></td><td>{{vm.money(budget.budget)}}</td><td>{{vm.money(budget.utilization)}}</td><td>{{vm.money(budget.availableBudget)}}</td><td>{{vm.money(budget.lockedAmount)}}</td><td>{{vm.money(budget.netBalance)}}</td><td><button class="icon-btn" ng-if="vm.hasRole('Admin')" title="Edit budget" ng-click="vm.openBudget(budget)"><i data-lucide="pencil"></i></button></td></tr>
-              <tr ng-if="!vm.visibleBudgets.length"><td colspan="9"><div class="empty inline-empty"><i data-lucide="landmark"></i><strong>No budget sources match the search.</strong></div></td></tr>
+              <tr ng-repeat="budget in vm.visibleBudgets track by budget.budgetSourceId" ng-class="{'selected-source-row':vm.isBudgetSourceUsageOpen(budget)}"><td><span class="budget-type">{{budget.budgetType}}</span></td><td><button type="button" class="link-btn budget-source-link" title="View utilized projects" ng-click="vm.openBudgetSourceUsage(budget)">{{budget.externalId}}</button></td><td title="{{budget.description}}"><span class="truncate-cell wide-cell">{{budget.description}}</span></td><td>{{vm.money(budget.budget)}}</td><td>{{vm.money(budget.utilization)}}</td><td>{{vm.money(budget.actualUtilization)}}</td><td>{{vm.money(budget.availableBudget)}}</td><td>{{vm.money(budget.lockedAmount)}}</td><td>{{vm.money(budget.netBalance)}}</td><td><button class="icon-btn" ng-if="vm.hasRole('Admin')" title="Edit budget" ng-click="vm.openBudget(budget)"><i data-lucide="pencil"></i></button></td></tr>
+              <tr ng-if="!vm.visibleBudgets.length"><td colspan="10"><div class="empty inline-empty"><i data-lucide="landmark"></i><strong>No budget sources match the search.</strong></div></td></tr>
             </tbody>
           </table>
         </div>
@@ -1850,11 +1850,17 @@
                   ng-model="vm.form.budget"
                   required /></label
               ><label
-                >Utilized<input
+                >CET Utilization<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.utilization"
                   readonly
+                  required /></label
+              ><label
+                >Actual Utilization<input
+                  type="text"
+                  inputmode="decimal"
+                  ng-model="vm.form.actualUtilization"
                   required /></label
               ><label
                 >Available budget<input
@@ -2206,6 +2212,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=65"></script>
+    <script src="app/app.js?v=66"></script>
   </body>
 </html>

@@ -2354,6 +2354,7 @@ main {
 }
 .budget-register th:nth-child(1),
 .budget-register td:nth-child(1) { width: 92px; }
+.budget-register { min-width: 1100px; }
 .budget-register th:nth-child(2),
 .budget-register td:nth-child(2) { width: 130px; }
 .budget-register th:nth-child(3),
@@ -2367,12 +2368,14 @@ main {
 .budget-register th:nth-child(7),
 .budget-register td:nth-child(7),
 .budget-register th:nth-child(8),
-.budget-register td:nth-child(8) {
+.budget-register td:nth-child(8),
+.budget-register th:nth-child(9),
+.budget-register td:nth-child(9) {
   width: 115px;
   text-align: right;
 }
-.budget-register th:nth-child(9),
-.budget-register td:nth-child(9) {
+.budget-register th:nth-child(10),
+.budget-register td:nth-child(10) {
   width: 72px;
   text-align: center;
 }
