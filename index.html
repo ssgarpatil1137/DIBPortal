@@ -742,24 +742,6 @@
         <div class="report-view-heading" ng-if="vm.reportSection!=='overview'">
           <p>{{vm.reportSections[vm.reportSection].description}}</p>
         </div>
-        <div class="report-band" ng-if="vm.reportSection==='overview'">
-          <div>
-            <p class="eyebrow">EXECUTIVE SNAPSHOT</p>
-            <h2>Portfolio position</h2>
-            <p>Approved commitments and invoice position across the accessible portfolio.</p>
-          </div>
-          <div class="report-score">
-            <strong
-              >{{vm.percent(vm.reportMetrics.capexUtilized+vm.reportMetrics.opexUtilized,vm.reportMetrics.capexBudget+vm.reportMetrics.opexBudget)}}%</strong
-            ><span>Total budget utilized</span>
-          </div>
-          <div class="report-band-stats">
-            <div><small>Approved budget</small><strong>{{vm.money(vm.reportSummary.approvedBudget)}}</strong></div>
-            <div><small>Committed PET</small><strong>{{vm.money(vm.reportSummary.totalCommitted)}}</strong></div>
-            <div><small>Invoiced</small><strong>{{vm.money(vm.reportSummary.totalInvoiced)}}</strong></div>
-            <div><small>Remaining</small><strong>{{vm.money(vm.reportSummary.remainingBudget)}}</strong></div>
-          </div>
-        </div>
         <div class="report-grid" ng-if="vm.reportSection==='overview'||vm.reportSection==='financial-pets'||vm.reportSection==='financial-capex'||vm.reportSection==='financial-opex'||vm.reportSection==='financial-invoices'">
           <article ng-if="vm.reportSection==='overview'||vm.reportSection==='financial-pets'">
             <h3>PET disposition</h3>
