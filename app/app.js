@@ -1379,11 +1379,11 @@
       }
       vm.projectPlatformName = function (project) {
         var platform = projectPlatform(project);
-        return project && project.platformName || platform && platform.name || "Not assigned";
+        return platform && platform.name || project && project.platformName || "Not assigned";
       };
       vm.projectPlatformDepartment = function (project) {
         var platform = projectPlatform(project);
-        return vm.departmentDisplayName(project && project.platformDepartment || platform && platform.department || "");
+        return vm.departmentDisplayName(platform && platform.department || project && project.platformDepartment || "");
       };
       function projectDepartments(project) {
         var departments = [];
@@ -3149,6 +3149,8 @@
         vm.form.isOpexContract = isOpexContract;
         if (isOpexContract) {
           vm.form.budgetType = "OPEX";
+          vm.form.platformId = vm.form.platformId == null || vm.form.platformId === "" ? null : Number(vm.form.platformId);
+          vm.form.vendorId = vm.form.vendorId == null || vm.form.vendorId === "" ? null : Number(vm.form.vendorId);
           loadUserDirectory();
           loadPlatforms(false);
           loadVendors(false);
