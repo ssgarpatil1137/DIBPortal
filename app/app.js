@@ -2482,8 +2482,16 @@
         function addUnique(list, value) {
           if (value && list.indexOf(value) < 0) list.push(value);
         }
+        function matchesPlatformFilter(platformName) {
+          return !platformFilter || String(platformName || "").trim().toLowerCase() === platformFilter;
+        }
         (vm.projects || []).forEach(function (project) { projectsById[String(project.projectId)] = project; });
         (vm.platforms || []).forEach(function (platform) { addUnique(platformOptions, platform.name); });
+        (vm.projects || []).forEach(function (project) {
+          if (!vm.isOpexContract(project)) return;
+          var platformName = vm.projectPlatformName(project);
+          if (platformName !== "Not assigned") addUnique(platformOptions, platformName);
+        });
         (vm.vendorInvoiceSource || []).forEach(function (invoice) {
           if (sameStatus(invoice.invoiceStatus, "Rejected")) return;
           var invoiceDate = localDateOnly(invoice.invoiceDate || invoice.createdUtc);
@@ -2497,7 +2505,7 @@
           if (platformName !== "Not assigned") addUnique(platformOptions, platformName);
           if (vm.expenditureYear && vm.expenditureYear !== year) return;
           if (departmentFilter && departmentName !== departmentFilter && platformDepartment !== departmentFilter) return;
-          if (platformFilter && String(platformName || "").trim().toLowerCase() !== platformFilter) return;
+          if (!matchesPlatformFilter(platformName)) return;
           var budgetType = project && (vm.isOpexContract(project) || String(project.budgetType || "").toUpperCase() === "OPEX") ? "OPEX" : "CAPEX";
           var amount = parseNumericInput(invoice.invoiceAmount) || 0;
           summary.invoiceCount++;
@@ -2531,6 +2539,18 @@
             addUnique(detail.invoiceDepartments, departmentName);
           }
         });
+        if (vm.expenditureDimension === "platform") {
+          (vm.projects || []).forEach(function (project) {
+            if (!vm.isOpexContract(project) || directContractInvoices(project).length > 0) return;
+            var platformName = vm.projectPlatformName(project);
+            if (!matchesPlatformFilter(platformName)) return;
+            var key = platformName.toLowerCase();
+            var row = dimensions[key] || (dimensions[key] = { name: platformName, projectId: null, invoiceCount: 0, capex: 0, opex: 0, total: 0, platforms: [], departments: [], projectIds: [] });
+            addUnique(row.platforms, platformName !== "Not assigned" ? platformName : "");
+            addUnique(row.departments, vm.projectPlatformDepartment(project));
+            addUnique(row.projectIds, String(project.projectId));
+          });
+        }
         if (departmentFilter) {
           (vm.projects || []).filter(function (project) {
             return vm.isOpexContract(project) && vm.projectPlatformDepartment(project) === departmentFilter;
