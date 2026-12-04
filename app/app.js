@@ -2477,7 +2477,7 @@
         var startDate = localDateOnly(vm.expenditureStartDate);
         var endDate = localDateOnly(vm.expenditureEndDate);
         var departmentFilter = vm.expenditureDimension === "department" ? String(vm.expenditureDepartmentFilter || "") : "";
-        var platformFilter = vm.expenditureDimension === "platform" ? String(vm.expenditurePlatformFilter || "") : "";
+        var platformFilter = String(vm.expenditurePlatformFilter || "").trim().toLowerCase();
         var platformOptions = [];
         function addUnique(list, value) {
           if (value && list.indexOf(value) < 0) list.push(value);
@@ -2497,7 +2497,7 @@
           if (platformName !== "Not assigned") addUnique(platformOptions, platformName);
           if (vm.expenditureYear && vm.expenditureYear !== year) return;
           if (departmentFilter && departmentName !== departmentFilter && platformDepartment !== departmentFilter) return;
-          if (platformFilter && platformName !== platformFilter) return;
+          if (platformFilter && String(platformName || "").trim().toLowerCase() !== platformFilter) return;
           var budgetType = project && (vm.isOpexContract(project) || String(project.budgetType || "").toUpperCase() === "OPEX") ? "OPEX" : "CAPEX";
           var amount = parseNumericInput(invoice.invoiceAmount) || 0;
           summary.invoiceCount++;

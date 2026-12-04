@@ -849,7 +849,7 @@
               <label class="expenditure-filter-field">To<input type="date" ng-model="vm.expenditureEndDate" ng-change="vm.updateExpenditureReport()" aria-label="End date" /></label>
               <label class="expenditure-filter-field">Breakdown<select ng-model="vm.expenditureDimension" ng-change="vm.updateExpenditureReport()" aria-label="Group expenditure by"><option value="year">Year</option><option value="department">Department</option><option value="vendor">Vendor</option><option value="platform">Platform</option><option value="project">Project</option></select></label>
               <label class="expenditure-filter-field" ng-if="vm.expenditureDimension==='department'">Department<select ng-model="vm.expenditureDepartmentFilter" ng-options="department as department for department in vm.expenditureDepartmentOptions" ng-change="vm.updateExpenditureReport()" aria-label="Filter by department"><option value="">All departments</option></select></label>
-              <label class="expenditure-filter-field" ng-if="vm.expenditureDimension==='platform'">Platform<select ng-model="vm.expenditurePlatformFilter" ng-options="platform as platform for platform in vm.expenditurePlatformOptions" ng-change="vm.updateExpenditureReport()" aria-label="Filter by platform"><option value="">All platforms</option></select></label>
+              <label class="expenditure-filter-field">Platform<select ng-model="vm.expenditurePlatformFilter" ng-options="platform as platform for platform in vm.expenditurePlatformOptions" ng-change="vm.updateExpenditureReport()" aria-label="Filter by platform"><option value="">All platforms</option></select></label>
             </div>
           </div>
           <div class="vendor-summary-cards">
