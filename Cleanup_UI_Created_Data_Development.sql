@@ -2,8 +2,6 @@
 -- Select the target database in your SQL client, set the exact database name below,
 -- review the preview counts and attachment names, then set @ApplyCleanup=1 to delete.
 -- This does not delete portal users or role assignments.
--- Only BudgetSources marked "Manual entry" are removed; file-imported and legacy
--- sources are retained because their provenance cannot be safely inferred here.
 SET XACT_ABORT ON;
 SET NOCOUNT ON;
 
@@ -26,7 +24,7 @@ IF OBJECT_ID(N'tempdb..#UiOpexBudgetHistory') IS NOT NULL DROP TABLE #UiOpexBudg
 IF OBJECT_ID(N'tempdb..#UiOpexBudgets') IS NOT NULL DROP TABLE #UiOpexBudgets;
 IF OBJECT_ID(N'tempdb..#UiNonProjectLines') IS NOT NULL DROP TABLE #UiNonProjectLines;
 IF OBJECT_ID(N'tempdb..#UiNonProjectBatches') IS NOT NULL DROP TABLE #UiNonProjectBatches;
-IF OBJECT_ID(N'tempdb..#ManualBudgetSources') IS NOT NULL DROP TABLE #ManualBudgetSources;
+IF OBJECT_ID(N'tempdb..#UiBudgetSources') IS NOT NULL DROP TABLE #UiBudgetSources;
 IF OBJECT_ID(N'tempdb..#UiInvoices') IS NOT NULL DROP TABLE #UiInvoices;
 IF OBJECT_ID(N'tempdb..#UiBudgetLines') IS NOT NULL DROP TABLE #UiBudgetLines;
 IF OBJECT_ID(N'tempdb..#UiSpendItems') IS NOT NULL DROP TABLE #UiSpendItems;
@@ -46,9 +44,7 @@ BEGIN TRY
     FROM dbo.Invoices
     WHERE ProjectId IN (SELECT ProjectId FROM #UiProjects)
        OR BudgetLineId IN (SELECT BudgetLineId FROM #UiBudgetLines);
-    SELECT BudgetSourceId INTO #ManualBudgetSources
-    FROM dbo.BudgetSources
-    WHERE UPPER(LTRIM(RTRIM(ISNULL(SourceFile, '')))) = N'MANUAL ENTRY';
+    SELECT BudgetSourceId INTO #UiBudgetSources FROM dbo.BudgetSources;
     SELECT NonProjectOpexBatchId INTO #UiNonProjectBatches FROM dbo.NonProjectOpexBatches;
     SELECT NonProjectOpexLineId INTO #UiNonProjectLines
     FROM dbo.NonProjectOpexLines
@@ -75,8 +71,8 @@ BEGIN TRY
        OR (a.EntityType = N'BudgetLine' AND a.EntityId IN (SELECT BudgetLineId FROM #UiBudgetLines))
        OR (a.EntityType = N'Invoice' AND a.EntityId IN (SELECT InvoiceId FROM #UiInvoices))
        OR (a.EntityType = N'BudgetSource' AND
-           (a.EntityId IN (SELECT BudgetSourceId FROM #ManualBudgetSources)
-            OR (a.EntityId IS NULL AND a.ActionName = N'CsvSync' AND a.Detail LIKE N'Manual entry:%')))
+           (a.EntityId IN (SELECT BudgetSourceId FROM #UiBudgetSources)
+            OR (a.EntityId IS NULL AND a.ActionName = N'CsvSync')))
        OR (a.EntityType = N'NonProjectOpexBatch' AND a.EntityId IN (SELECT NonProjectOpexBatchId FROM #UiNonProjectBatches))
        OR (a.EntityType = N'NonProjectOpexLine' AND a.EntityId IN (SELECT NonProjectOpexLineId FROM #UiNonProjectLines))
        OR (a.EntityType = N'Delegation' AND a.EntityId IN (SELECT DelegationId FROM #UiDelegations))
@@ -105,9 +101,7 @@ BEGIN TRY
             UNION ALL SELECT N'Platforms', COUNT_BIG(*) FROM #UiPlatforms
             UNION ALL SELECT N'GL funds', COUNT_BIG(*) FROM #UiGlFunds
             UNION ALL SELECT N'Custom currencies (seed currencies retained)', COUNT_BIG(*) FROM #UiCurrencies
-            UNION ALL SELECT N'Manual-entry budget sources', COUNT_BIG(*) FROM #ManualBudgetSources
-            UNION ALL SELECT N'Imported/legacy budget sources preserved', COUNT_BIG(*) FROM dbo.BudgetSources
-                WHERE UPPER(LTRIM(RTRIM(ISNULL(SourceFile, '')))) <> N'MANUAL ENTRY'
+            UNION ALL SELECT N'CAPEX/OPEX budget sources', COUNT_BIG(*) FROM #UiBudgetSources
             UNION ALL SELECT N'Portal user accounts preserved', COUNT_BIG(*) FROM dbo.Users
             UNION ALL SELECT N'OfflineSync Jira issues preserved', COUNT_BIG(*) FROM dbo.JiraIssues
         ) counts
@@ -142,11 +136,11 @@ BEGIN TRY
     DELETE FROM dbo.GLFunds WHERE GLFundId IN (SELECT GLFundId FROM #UiGlFunds);
     DELETE FROM dbo.Platforms WHERE PlatformId IN (SELECT PlatformId FROM #UiPlatforms);
     DELETE FROM dbo.Vendors WHERE VendorId IN (SELECT VendorId FROM #UiVendors);
-    DELETE FROM dbo.BudgetSources WHERE BudgetSourceId IN (SELECT BudgetSourceId FROM #ManualBudgetSources);
+    DELETE FROM dbo.BudgetSources WHERE BudgetSourceId IN (SELECT BudgetSourceId FROM #UiBudgetSources);
     DELETE FROM dbo.Currencies WHERE CurrencyID IN (SELECT CurrencyID FROM #UiCurrencies);
 
     COMMIT TRANSACTION;
-    SELECT N'Cleanup committed. Synced Jira data, DirectorySync users, imported budget sources, and seeded currencies were preserved.' Result;
+    SELECT N'Cleanup committed. Synced Jira data, DirectorySync users, and seeded currencies were preserved.' Result;
 END TRY
 BEGIN CATCH
     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
