@@ -1083,8 +1083,12 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                 }
                 var saved = SavePetRow(value, isSentBack).FirstOrDefault();
                 var petId = value.PetId ?? Convert.ToInt32(saved["PetId"]);
-                PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, value.ReviewRequired, User.Identity.Name);
+                PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, value.ReviewRequired, value.SkipApproval, User.Identity.Name);
                 if (value.SpendItems != null && value.SpendItems.Count > 0) SyncPetSpendItems(petId, value.SpendItems, User.Identity.Name);
+                var workflow = Db.Query("SELECT Status,ReviewRequired,SkipApproval FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
+                if (workflow != null && !Convert.ToBoolean(workflow["ReviewRequired"] ?? true) && Convert.ToBoolean(workflow["SkipApproval"] ?? false) &&
+                    string.Equals(Convert.ToString(workflow["Status"]), "Pending Approval", StringComparison.OrdinalIgnoreCase))
+                    AutoApprovePet(petId, User.Identity.Name);
                 var currentPet = Db.Query("SELECT * FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
                 RecordAudit("PETRequest", petId, value.PetId.HasValue ? "Update" : "Create", User.Identity.Name, value.Code, previousPet, currentPet);
                 return Ok(saved);
@@ -1093,21 +1097,32 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
             catch (Exception ex) { return BadRequest(ex.Message); }
         }
 
-        private static void PersistPetAssignments(int petId, string reviewerEmail, string approverEmail, bool? reviewRequired, string actor)
+        private static void PersistPetAssignments(int petId, string reviewerEmail, string approverEmail, bool? reviewRequired, bool? skipApproval, string actor)
         {
-            var current = Db.Query("SELECT ReviewerEmail,ApproverEmail,ReviewRequired FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
+            var current = Db.Query("SELECT ReviewerEmail,ApproverEmail,ReviewRequired,SkipApproval FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
             if (current == null) throw new ArgumentException("PET request was not found.");
             var needsReview = reviewRequired.HasValue ? reviewRequired.Value : Convert.ToBoolean(current["ReviewRequired"] ?? true);
+            var needsApproval = !(skipApproval.HasValue ? skipApproval.Value : Convert.ToBoolean(current["SkipApproval"] ?? false));
             var reviewer = string.IsNullOrWhiteSpace(reviewerEmail) ? Convert.ToString(current["ReviewerEmail"]) : reviewerEmail.Trim();
             var approver = string.IsNullOrWhiteSpace(approverEmail) ? Convert.ToString(current["ApproverEmail"]) : approverEmail.Trim();
             if (needsReview) ValidateAssignmentUser(reviewer, "Reviewer");
-            ValidateAssignmentUser(approver, "Approver");
+            if (needsApproval) ValidateAssignmentUser(approver, "Approver");
             var nextReviewer = needsReview ? reviewer : null;
+            var nextApprover = needsApproval ? approver : null;
             Db.Execute("UPDATE dbo.PETRequests SET ReviewerEmail=@ReviewerEmail,ApproverEmail=@ApproverEmail,UpdatedBy=@Actor,UpdatedUtc=SYSUTCDATETIME() WHERE PetId=@PetId",
-                P("@ReviewerEmail", nextReviewer), P("@ApproverEmail", approver), P("@PetId", petId), P("@Actor", actor));
-            RecordAudit("PETRequest", petId, "Assignment", actor, "Reviewer=" + (nextReviewer ?? "") + "; Approver=" + approver,
-                new { ReviewerEmail = current["ReviewerEmail"], ApproverEmail = current["ApproverEmail"], ReviewRequired = current["ReviewRequired"] },
-                new { ReviewerEmail = nextReviewer, ApproverEmail = approver, ReviewRequired = needsReview });
+                P("@ReviewerEmail", nextReviewer), P("@ApproverEmail", nextApprover), P("@PetId", petId), P("@Actor", actor));
+            RecordAudit("PETRequest", petId, "Assignment", actor, "Reviewer=" + (nextReviewer ?? "") + "; Approver=" + (nextApprover ?? ""),
+                new { ReviewerEmail = current["ReviewerEmail"], ApproverEmail = current["ApproverEmail"], ReviewRequired = current["ReviewRequired"], SkipApproval = current["SkipApproval"] },
+                new { ReviewerEmail = nextReviewer, ApproverEmail = nextApprover, ReviewRequired = needsReview, SkipApproval = !needsApproval });
+        }
+
+        private static void AutoApprovePet(int petId, string actor)
+        {
+            var project = Db.Query("SELECT BudgetSourceId FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId WHERE pet.PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
+            if (project == null) throw new ArgumentException("PET request was not found.");
+            Db.Execute("EXEC dbo.sp_PetDecision @PetId,@Stage,@Approve,@Comments,@User,@BudgetSourceId,@Decision",
+                P("@PetId", petId), P("@Stage", "AutoApproval"), P("@Approve", true), P("@Comments", null), P("@User", actor),
+                P("@BudgetSourceId", project["BudgetSourceId"]), P("@Decision", "Approve"));
         }
 
         private static void ValidateAssignmentUser(string email, string role)
@@ -1130,7 +1145,7 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                 if (!string.Equals(Convert.ToString(pet["Status"]), "Pending Review", StringComparison.OrdinalIgnoreCase)) return BadRequest("Assignments can be changed only while the PET is Pending Review.");
                 var elevated = User.IsInRole("Admin") || User.IsInRole("Master");
                 if (!elevated && !string.Equals(Convert.ToString(pet["RequestorEmail"]), User.Identity.Name, StringComparison.OrdinalIgnoreCase)) return Content(HttpStatusCode.Forbidden, "Only the requester or an Admin can change this assignment.");
-                PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, Convert.ToBoolean(pet["ReviewRequired"] ?? true), User.Identity.Name);
+                PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, Convert.ToBoolean(pet["ReviewRequired"] ?? true), null, User.Identity.Name);
                 return Ok();
             }
             catch (SqlException ex) { return BadRequest(ex.Message); }
@@ -1169,14 +1184,14 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
 
         private List<Dictionary<string, object>> SavePetRow(PetRequest value, bool isSentBack)
         {
-            var sql = isSentBack ? "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,@Comments,@ReviewRequired" : "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,NULL,@ReviewRequired";
+            var sql = isSentBack ? "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,@Comments,@ReviewRequired,@SkipApproval" : "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,NULL,@ReviewRequired,@SkipApproval";
             var parameters = isSentBack
-                ? new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@Comments", value.Comments), P("@ReviewRequired", value.ReviewRequired) }
-                : new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@ReviewRequired", value.ReviewRequired) };
+                ? new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@Comments", value.Comments), P("@ReviewRequired", value.ReviewRequired), P("@SkipApproval", value.SkipApproval) }
+                : new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@ReviewRequired", value.ReviewRequired), P("@SkipApproval", value.SkipApproval) };
             try { return Db.Query(sql, parameters); }
             catch (SqlException ex)
             {
-                if (!ProcedureParameterError(ex)) throw;
+                if (!ProcedureParameterError(ex) || value.SkipApproval == true) throw;
                 sql = isSentBack ? "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,@Comments" : "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName";
                 parameters = isSentBack
                     ? new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@Comments", value.Comments) }
