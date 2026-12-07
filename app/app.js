@@ -3355,7 +3355,7 @@
             currency: "AED",
             requestedAmount: 0,
             reviewRequired: !project.skipReview && !vm.isOpexContract(project),
-            skipApproval: false,
+            approvalRequired: true,
           });
         if (pet) {
           vm.form.petId = vm.form.petId || pet.petId || pet.PetId;
@@ -3364,7 +3364,10 @@
           vm.form.currency = vm.form.currency || pet.currency || pet.Currency || "AED";
           vm.form.requestedAmount = parseNumericInput(vm.form.requestedAmount || pet.requestedAmount || pet.RequestedAmount);
           vm.form.status = vm.form.status || pet.status || pet.Status;
-          if (angular.isUndefined(vm.form.skipApproval)) vm.form.skipApproval = angular.isDefined(vm.form.SkipApproval) ? !!vm.form.SkipApproval : false;
+          if (angular.isUndefined(vm.form.approvalRequired)) {
+            var skipApproval = angular.isDefined(vm.form.skipApproval) ? !!vm.form.skipApproval : !!vm.form.SkipApproval;
+            vm.form.approvalRequired = !skipApproval;
+          }
           if (vm.form.status === "Sent Back" && angular.isUndefined(vm.form.reviewRequired)) vm.form.reviewRequired = angular.isDefined(vm.form.ReviewRequired) ? !!vm.form.ReviewRequired : !project.skipReview;
           if (vm.form.status === "Sent Back") vm.form.comments = "";
         }
@@ -4436,7 +4439,7 @@
           if ((vm.uploadPreview || []).length && !validatePetUploadRows()) return;
           if ((vm.uploadPreview || []).length) vm.form.requestedAmount = vm.petUploadTotal;
           if (vm.form.reviewRequired && !vm.form.reviewerEmail) { noticeError("Select a reviewer."); return; }
-          if (!vm.form.skipApproval && !vm.form.approverEmail) { noticeError("Select an approver."); return; }
+          if (vm.form.approvalRequired && !vm.form.approverEmail) { noticeError("Select an approver."); return; }
           if (!validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
           var supportingDocument = vm.uploadFile;
           var petPayload = {
@@ -4448,9 +4451,9 @@
             vendorName: vm.form.vendorName,
             comments: vm.form.comments,
             reviewRequired: vm.form.reviewRequired,
-            skipApproval: vm.form.skipApproval,
+            skipApproval: !vm.form.approvalRequired,
             reviewerEmail: vm.form.reviewRequired ? vm.form.reviewerEmail : null,
-            approverEmail: vm.form.skipApproval ? null : vm.form.approverEmail,
+            approverEmail: vm.form.approvalRequired ? vm.form.approverEmail : null,
             budgetType: vm.form.budgetType || vm.selectedProject.budgetType,
             budgetSourceId: vm.form.budgetSourceId || vm.selectedProject.budgetSourceId,
           };
@@ -4499,19 +4502,19 @@
           if (vm.selectedPet) angular.extend(vm.selectedPet, vm.form);
           else {
             vm.form.petId = demoPetId;
-            vm.form.status = vm.form.reviewRequired ? "Pending Review" : vm.form.skipApproval ? "Approved" : "Pending Approval";
+            vm.form.status = vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
             vm.form.createdUtc = new Date();
             vm.form.spendItems = vm.form.spendItems || [];
             vm.form.budgetLines = [];
             vm.selectedProject.pets.push(vm.form);
             vm.metrics.petsOnTrack++;
           }
-          if (wasSentBack) vm.selectedPet.status = vm.form.reviewRequired ? "Pending Review" : vm.form.skipApproval ? "Approved" : "Pending Approval";
-          vm.selectedProject.status = wasSentBack ? vm.selectedPet.status : vm.form.reviewRequired ? "Pending Review" : vm.form.skipApproval ? "Approved" : "Pending Approval";
+          if (wasSentBack) vm.selectedPet.status = vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
+          vm.selectedProject.status = wasSentBack ? vm.selectedPet.status : vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
           prepareProjects();
           vm.updateView();
-          notice(vm.form.skipApproval && !vm.form.reviewRequired ? "PET approved on save (reviewer and approver skipped)" :
-            vm.form.skipApproval ? "PET submitted for review; reviewer approval will finalize it" :
+          notice(!vm.form.approvalRequired && !vm.form.reviewRequired ? "PET approved on save (reviewer and approver skipped)" :
+            !vm.form.approvalRequired ? "PET submitted for review; reviewer approval will finalize it" :
             wasSentBack ? "PET resubmitted for approval" : vm.selectedPet ? "PET updated" :
             vm.form.reviewRequired ? "PET submitted to the Accountable Executive Lead" : "PET sent directly to the Accountable Executive");
         }
