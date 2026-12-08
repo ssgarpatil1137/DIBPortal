@@ -88,23 +88,23 @@
             >
           </p>
         </div>
-        <div class="head-actions" ng-if="vm.tab==='portfolio'">
+        <div class="head-actions" ng-if="vm.tab==='portfolio'||vm.tab==='opexContracts'">
           <button class="btn secondary" type="button" ng-click="vm.exportActiveRecords()"><i data-lucide="download"></i>Export for Excel</button>
           <button class="btn secondary" type="button" ng-click="vm.refreshTransactions()" ng-disabled="vm.refreshing">
             <i data-lucide="refresh-cw"></i>{{vm.refreshing ? 'Refreshing' : 'Refresh'}}</button
-          ><button class="btn secondary" ng-click="vm.download('pet')">
+          ><button class="btn secondary" ng-if="vm.tab==='portfolio'" ng-click="vm.download('pet')">
             <i data-lucide="download"></i>PET template</button
-          ><button class="btn secondary" ng-if="vm.can('request')" ng-click="vm.openProject(null,true)">
+          ><button class="btn secondary" ng-if="vm.tab==='opexContracts'&&vm.can('request')" ng-click="vm.openProject(null,true)">
             <i data-lucide="sheet"></i>Register OPEX Contract</button
           ><button
             class="btn primary"
-            ng-if="vm.can('request')"
+            ng-if="vm.tab==='portfolio'&&vm.can('request')"
             ng-click="vm.openProject()"
           >
             <i data-lucide="plus"></i>New project
           </button>
         </div>
-        <div class="head-actions" ng-if="vm.tab!=='portfolio'">
+        <div class="head-actions" ng-if="vm.tab!=='portfolio'&&vm.tab!=='opexContracts'">
           <button class="btn secondary" type="button" ng-click="vm.exportActiveRecords()"><i data-lucide="download"></i>Export for Excel</button>
         </div>
       </section>
@@ -136,11 +136,11 @@
         </article>
       </section>
 
-      <section ng-if="vm.tab==='portfolio'" class="workspace project-register-workspace">
+      <section ng-if="vm.tab==='portfolio'||vm.tab==='opexContracts'" class="workspace project-register-workspace">
         <div class="section-bar">
           <div>
-            <h2>Project register</h2>
-            <span>{{vm.filteredCount}} projects in view</span>
+            <h2>{{vm.tab==='portfolio'?'Project register':'OPEX Contract register'}}</h2>
+            <span>{{vm.filteredCount}} {{vm.tab==='portfolio'?'projects':'OPEX Contracts'}} in view</span>
           </div>
           <div class="filters">
             <label class="search"
@@ -148,7 +148,7 @@
               ><input
                 ng-model="vm.search"
                 ng-change="vm.updateView()"
-                placeholder="Search ID, project, owner" /></label
+                placeholder="{{vm.tab==='portfolio'?'Search ID, project, owner':'Search contract, initiative, vendor'}}" /></label
               ><select ng-model="vm.statusFilter" ng-change="vm.updateView()">
               <option value="">All statuses</option>
               <option>Active</option>
@@ -158,15 +158,12 @@
               <option>Approved</option>
                             <option>Rejected</option>
                             <option>Sent Back</option>
-            </select><select ng-model="vm.viewFilter" ng-change="vm.updateView()"><option value="all">All requests</option><option value="my">My requests</option><option value="pendingReview">Pending my review</option><option value="pendingApproval">Pending my approval</option><option value="approved">My approved requests</option><option value="reviewed">My reviewed requests</option><option value="jira">JIRA requests</option><option value="nonJira">Non-JIRA requests</option><option value="opexContract">OPEX Contract</option></select><select ng-model="vm.contractYearFilter" ng-change="vm.updateView()"><option value="">All contract years</option><option ng-repeat="year in vm.contractYearOptions track by year" value="{{year}}">{{year}}</option></select>
+            </select><select ng-if="vm.tab==='portfolio'" ng-model="vm.viewFilter" ng-change="vm.updateView()"><option value="all">All requests</option><option value="my">My requests</option><option value="pendingReview">Pending my review</option><option value="pendingApproval">Pending my approval</option><option value="approved">My approved requests</option><option value="reviewed">My reviewed requests</option><option value="jira">JIRA requests</option><option value="nonJira">Non-JIRA requests</option></select><select ng-if="vm.tab==='opexContracts'" ng-model="vm.contractYearFilter" ng-change="vm.updateView()"><option value="">All contract years</option><option ng-repeat="year in vm.contractYearOptions track by year" value="{{year}}">{{year}}</option></select>
           </div>
         </div>
         <div ng-repeat="group in vm.projectGroups track by group.key">
-        <div class="section-bar" ng-if="group.title">
-          <div><h2>{{group.title}}</h2><span>{{group.projects.length}} OPEX Contract{{group.projects.length===1?'':'s'}} in view</span></div>
-        </div>
-        <div class="empty" ng-if="group.title&&!group.projects.length&&!vm.visibleNonProjectOpex.length"><i data-lucide="sheet"></i><strong>No OPEX Contracts found.</strong></div>
-        <div class="table-scroll" ng-if="!group.title||group.projects.length">
+        <div class="empty" ng-if="!group.projects.length"><i data-lucide="sheet"></i><strong>{{vm.tab==='portfolio'?'No projects found.':'No OPEX Contracts found.'}}</strong></div>
+        <div class="table-scroll" ng-if="group.projects.length">
           <table class="data-table projects project-register-table" ng-class="{'opex-contract-register-table':group.key==='opexContracts'}">
             <thead>
               <tr>
@@ -546,10 +543,10 @@
         </div>
         <div class="pagination" ng-if="group.key==='projects'&&vm.pageCount>1"><button class="icon-btn" ng-disabled="vm.page===1" ng-click="vm.changePage(vm.page-1)" title="Previous page"><i data-lucide="chevron-left"></i></button><span>Page {{vm.page}} of {{vm.pageCount}}</span><button class="icon-btn" ng-disabled="vm.page===vm.pageCount" ng-click="vm.changePage(vm.page+1)" title="Next page"><i data-lucide="chevron-right"></i></button></div>
         </div>
-        <div class="section-bar" ng-if="vm.visibleNonProjectOpex.length">
+        <div class="section-bar" ng-if="vm.tab==='opexContracts'&&vm.visibleNonProjectOpex.length">
           <div><h2>OPEX Contract line items (legacy)</h2><span>{{vm.visibleNonProjectOpex.length}} OPEX line items</span></div>
         </div>
-        <div class="table-scroll" ng-if="vm.visibleNonProjectOpex.length">
+        <div class="table-scroll" ng-if="vm.tab==='opexContracts'&&vm.visibleNonProjectOpex.length">
           <table class="data-table">
             <thead><tr><th>Initiative</th><th>Platform</th><th>Line Item</th><th>EPM ID</th><th>Budget Type</th><th>Capex ID/OPEX</th><th>GL #</th><th>Budget Apprd (AED)</th><th>Memo/CAM ID</th><th>Amount Apprd (AED)</th><th>Vendor</th><th>Date Raised</th><th>LPO/SO #</th><th>PO Date</th><th>AMS #</th><th>CAM Status</th><th>Description</th><th>Invoice Memo#</th><th>Invoice #</th><th>Invoice Amount (AED)</th><th>Invoice Date</th><th>Invoice Entry/Process Date</th><th>Invoice Status</th><th>Invoice Desc.</th><th>Folder</th><th>Handled By</th><th>Column1</th><th>Supporting Document</th><th>Action</th></tr></thead>
             <tbody>

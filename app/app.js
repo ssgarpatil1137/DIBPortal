@@ -288,6 +288,7 @@
       vm.yearlyRecurrenceOptions = [1, 2, 3, 4, 5];
       vm.tabs = [
         { id: "portfolio", label: "Portfolio", icon: "layout-dashboard", roles: ["Requestor", "Reviewer", "Approver", "Admin", "Master"] },
+        { id: "opexContracts", label: "OPEX Contracts", icon: "file-text", roles: ["Requestor", "Reviewer", "Approver", "Admin", "Master"] },
         { id: "approvals", label: "Approvals", icon: "stamp", roles: ["Reviewer", "Approver"] },
         { id: "budgets", label: "CAPEX / OPEX", icon: "landmark", roles: ["Admin", "Master"] },
         { id: "currencies", label: "Currency", icon: "coins", roles: ["Admin", "Master"] },
@@ -329,6 +330,7 @@
         if (vm.tab === "reports") return (vm.reportSections[vm.reportSection] || vm.reportSections.overview).title;
         return {
           portfolio: "Projects & financial workflow",
+          opexContracts: "OPEX Contract register",
           approvals: "PET review & approval queue",
           budgets: "Budget source control",
           currencies: "Currency maintenance",
@@ -2822,11 +2824,14 @@
       vm.updateView = function (keepPage) {
         var query = vm.search.toLowerCase();
         var currentEmail = (vm.session && vm.session.email || "").toLowerCase();
+        var contractsPage = vm.tab === "opexContracts";
         var filtered = vm.projects.filter(function (p) {
+          var isContract = vm.isOpexContract(p);
+          if (contractsPage !== isContract) return false;
           var pets = p.pets || [];
           var statusMatch = projectHasStatus(p, pets, vm.statusFilter);
           var isMine = projectRequestorMatchesCurrentUser(p);
-          var viewMatch = vm.viewFilter === "all" ||
+          var viewMatch = contractsPage || vm.viewFilter === "all" ||
             (vm.viewFilter === "opexContract" && vm.isOpexContract(p)) ||
             (vm.viewFilter === "my" && (projectHasCurrentUserCreatedRecord(p) || !!p.hasMyPendingAssignment)) ||
             (vm.viewFilter === "jira" && !!p.jiraKey) ||
@@ -2838,7 +2843,7 @@
           return (
             viewMatch &&
             statusMatch &&
-            (!vm.contractYearFilter || (vm.isOpexContract(p) && p.contractYear === vm.contractYearFilter)) &&
+            (contractsPage ? (!vm.contractYearFilter || p.contractYear === vm.contractYearFilter) : true) &&
             (!query ||
               [
                 p.projectCode,
@@ -2856,17 +2861,16 @@
                 .indexOf(query) >= 0)
           );
         });
-        var opexContracts = filtered.filter(vm.isOpexContract);
         vm.contractYearOptions = (vm.projects || []).filter(vm.isOpexContract).map(function (project) { return project.contractYear; }).filter(function (year, index, years) { return year && years.indexOf(year) === index; }).sort().reverse();
-        filtered = filtered.filter(function (p) { return !vm.isOpexContract(p); });
         vm.filteredCount = filtered.length;
-        vm.pageCount = Math.max(1, Math.ceil(filtered.length / vm.pageSize));
+        vm.pageCount = Math.max(1, Math.ceil((contractsPage ? 0 : filtered.length) / vm.pageSize));
         if (!keepPage || vm.page > vm.pageCount) vm.page = 1;
         var start = (vm.page - 1) * vm.pageSize;
-        vm.visibleProjects = filtered.slice(start, start + vm.pageSize);
-        vm.visibleOpexContracts = opexContracts;
-        vm.projectGroups = (vm.viewFilter === "opexContract" ? [] : [{ key: "projects", projects: vm.visibleProjects }])
-          .concat([{ key: "opexContracts", title: "OPEX Contracts", projects: opexContracts }]);
+        vm.visibleProjects = contractsPage ? [] : filtered.slice(start, start + vm.pageSize);
+        vm.visibleOpexContracts = contractsPage ? filtered : [];
+        vm.projectGroups = contractsPage
+          ? [{ key: "opexContracts", projects: vm.visibleOpexContracts }]
+          : [{ key: "projects", projects: vm.visibleProjects }];
         vm.visibleNonProjectOpex = (vm.nonProjectOpex || []).filter(function (row) {
           return !query || [row.initiative, row.platform, row.lineItem, row.opexReference, row.vendor, row.createdBy]
             .join(" ").toLowerCase().indexOf(query) >= 0;
@@ -4144,8 +4148,11 @@
         var columns = [];
         var rows = [];
         if (vm.tab === "portfolio") {
-          columns = [{ label: "Project ID", value: function (row) { return vm.projectDisplayId(row); } }, csvColumn("Project", "projectName"), csvColumn("Type", "projectType"), csvColumn("Budget Type", "budgetType"), csvColumn("Budget", "budget"), csvColumn("Vendor", "vendorName"), { label: "Platform", value: function (row) { return vm.projectPlatformName(row); } }, { label: "Platform Department", value: function (row) { return vm.projectPlatformDepartment(row); } }, csvColumn("Contract Number", "contractNumber"), csvColumn("Contract Year", "contractYear"), csvColumn("Status", "status")];
-          rows = vm.projects;
+          columns = [{ label: "Project ID", value: function (row) { return vm.projectDisplayId(row); } }, csvColumn("Project", "projectName"), csvColumn("Type", "projectType"), csvColumn("Budget Type", "budgetType"), csvColumn("Budget", "budget"), csvColumn("Vendor", "vendorName"), { label: "Platform", value: function (row) { return vm.projectPlatformName(row); } }, { label: "Platform Department", value: function (row) { return vm.projectPlatformDepartment(row); } }, csvColumn("Status", "status")];
+          rows = vm.projects.filter(function (row) { return !vm.isOpexContract(row); });
+        } else if (vm.tab === "opexContracts") {
+          columns = [{ label: "Contract Number", value: function (row) { return row.contractNumber; } }, csvColumn("Initiative / Title", "projectName"), csvColumn("Project Type", "projectType"), csvColumn("Contract Budget", "contractBudget"), csvColumn("Vendor", "vendorName"), { label: "Platform", value: function (row) { return vm.projectPlatformName(row); } }, csvColumn("Contract Year", "contractYear"), csvColumn("Status", "contractStatus"), csvColumn("Invoices", "invoiceCount")];
+          rows = vm.projects.filter(vm.isOpexContract);
         } else if (vm.tab === "approvals") {
           columns = [{ label: "Project ID", value: function (row) { return vm.projectDisplayId(row.project); } }, { label: "Project", value: function (row) { return row.project.projectName; } }, { label: "Platform", value: function (row) { return vm.projectPlatformName(row.project); } }, { label: "Platform Department", value: function (row) { return vm.projectPlatformDepartment(row.project); } }, { label: "PET", value: function (row) { return row.pet.code; } }, { label: "Status", value: function (row) { return row.pet.status; } }, { label: "Amount", value: function (row) { return row.requestedAmount; } }];
           rows = vm.approvalItems;
