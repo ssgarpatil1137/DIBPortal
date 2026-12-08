@@ -3311,7 +3311,6 @@
       function refreshSelectedBudgetUsageRows() {
         vm.selectedBudgetUsageRows = vm.selectedBudgetUsageSource ? budgetUsageRowsForSource(vm.selectedBudgetUsageSource) : [];
         if (vm.selectedBudgetUsageSource) {
-          var sourceBudget = Number(budgetUsageValue(vm.selectedBudgetUsageSource, "budget") || 0);
           var projectCET = (vm.budgetUsage || []).filter(function (row) {
             return String(budgetSourceId(row) || "") === String(budgetSourceId(vm.selectedBudgetUsageSource) || "");
           }).reduce(function (total, row) {
@@ -3324,12 +3323,15 @@
           }, 0);
           var sourceCET = budgetUsageValue(vm.selectedBudgetUsageSource, "utilization");
           var cetUtilization = sourceCET == null ? projectCET + nonProjectCET : Number(sourceCET);
+          var invoiceTotal = vm.selectedBudgetUsageRows.reduce(function (total, group) {
+            return total + group.invoiceTotal;
+          }, 0);
           vm.selectedBudgetUsageSummary = {
-            budget: sourceBudget,
+            budget: invoiceTotal,
             utilization: cetUtilization,
             projectCET: projectCET,
             nonProjectCET: nonProjectCET,
-            availableBudget: sourceBudget - cetUtilization
+            availableBudget: cetUtilization - invoiceTotal
           };
         } else {
           vm.selectedBudgetUsageSummary = null;

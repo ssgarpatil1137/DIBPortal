@@ -2140,9 +2140,9 @@
               <div class="detail-grid" style="grid-template-columns:repeat(5,1fr)">
                 <div><small>Type</small><strong>{{vm.selectedBudgetUsageSource.budgetType}}</strong></div>
                 <div><small>Source</small><strong>{{vm.selectedBudgetUsageSource.externalId}}</strong></div>
-                <div><small>Budget</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.budget)}}</strong></div>
+                <div><small>Budget (invoice total)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.budget)}}</strong></div>
                 <div><small>Utilized (CET)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.projectCET)}} + {{vm.money(vm.selectedBudgetUsageSummary.nonProjectCET)}} = {{vm.money(vm.selectedBudgetUsageSummary.utilization)}}</strong></div>
-                <div><small>Available (Budget − Utilized)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.availableBudget)}}</strong></div>
+                <div><small>Available (Utilized − Budget)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.availableBudget)}}</strong></div>
               </div>
               <div class="budget-usage-groups" ng-if="vm.selectedBudgetUsageRows.length">
                 <section class="budget-usage-group" ng-repeat="group in vm.selectedBudgetUsageRows track by group.detailKey">
