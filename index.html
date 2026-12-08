@@ -1222,7 +1222,7 @@
                 <label>Contract status<select ng-model="vm.form.contractStatus"><option>Open</option><option>Closed</option></select></label>
                 <label>Contract start date<input type="date" ng-model="vm.form.contractStartDate" ng-required="!vm.form.isEdit" /></label>
                 <label>Contract end date<input type="date" ng-model="vm.form.contractEndDate" ng-required="!vm.form.isEdit" /></label>
-                <label>Contract budget<input type="text" inputmode="decimal" ng-model="vm.form.contractBudget" ng-required="!vm.form.isEdit" /></label>
+                <label>Contract budget (AED)<input type="text" inputmode="decimal" ng-model="vm.form.contractBudget" ng-required="!vm.form.isEdit" /></label>
                 <label>GL number<input ng-model="vm.form.contractGlNumber" maxlength="50" /></label>
                 <label>Memo / CAM ID<input ng-model="vm.form.memoCamId" maxlength="100" /></label>
                 <label>CAM status<select ng-model="vm.form.memoCamStatus"><option value="">Select status</option><option>Raised to Vendor</option><option>CAM In Progress</option><option>Memo in Progress</option><option>Memo Approved</option><option>LPO in Progress</option><option>LPO Approved</option><option>Completed</option></select></label>
@@ -1386,7 +1386,7 @@
                 <div ng-if="!vm.isOpexContract(vm.selectedProject)"><small>Project sizing</small><strong>{{vm.projectSizingLabel(vm.selectedProject)}}</strong></div>
                 <div ng-if="!vm.isOpexContract(vm.selectedProject)"><small>Approvals</small><strong>{{vm.selectedProject.accountableExecLead||'Reviewer not supplied'}} / {{vm.selectedProject.accountableExec||'Approver not supplied'}}</strong></div>
                 <div ng-if="vm.isOpexContract(vm.selectedProject)"><small>Vendor</small><strong>{{vm.selectedProject.vendorName}}</strong></div>
-                <div ng-if="vm.isOpexContract(vm.selectedProject)"><small>Contract budget</small><strong>{{vm.money(vm.selectedProject.contractBudget)}}</strong></div>
+                <div ng-if="vm.isOpexContract(vm.selectedProject)"><small>Contract budget (AED)</small><strong>{{vm.money(vm.selectedProject.contractBudget)}}</strong></div>
                 <div><small>Budget type</small><strong>{{vm.petProjectExpenseHead(vm.selectedProject)}}</strong></div>
                 <div><small>Budget source</small><strong>{{vm.selectedProject.budgetSource||'Not supplied'}}</strong></div>
               </div>
@@ -1614,7 +1614,7 @@
               </div
               ><h3 class="form-section-title full">Budget line details</h3>
               <label
-                >Cost<input
+                >Cost ({{vm.form.currency || 'AED'}})<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.cost"
@@ -1703,7 +1703,7 @@
                 >{{vm.isOpexContract(vm.selectedProject)?'Description':'Justification'}}<input ng-model="vm.form.justification" /></label
               ><label>GL number<input ng-model="vm.form.glNumber" readonly /></label
               ><label
-                >Invoice amount<input
+                >Invoice amount (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.invoiceAmount"
@@ -1754,7 +1754,7 @@
                 <div ng-if="vm.selectedLine"><small>Budget Line</small><strong>{{vm.selectedLine.petReference||vm.selectedLine.petCode}}</strong></div>
                 <div ng-if="vm.selectedLine"><small>CAM ID</small><strong>{{vm.selectedLine.camId||'Not supplied'}}</strong></div>
                 <div ng-if="!vm.selectedLine"><small>Contract number</small><strong>{{vm.selectedProject.contractNumber}}</strong></div>
-                <div ng-if="!vm.selectedLine"><small>Contract budget</small><strong>{{vm.money(vm.selectedProject.contractBudget)}}</strong></div>
+                <div ng-if="!vm.selectedLine"><small>Contract budget (AED)</small><strong>{{vm.money(vm.selectedProject.contractBudget)}}</strong></div>
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.visibleInvoices(vm.selectedLine).length">
                 <table class="nested">
@@ -1830,26 +1830,26 @@
                   ng-model="vm.form.description"
                   required /></label
               ><label
-                >Budget<input
+                >Budget (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.budget"
                   required /></label
               ><label
-                >CET Utilization<input
+                >CET Utilization (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.utilization"
                   readonly
                   required /></label
               ><label
-                >Actual Utilization<input
+                >Actual Utilization (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.actualUtilization"
                   required /></label
               ><label
-                >Available budget<input
+                >Available budget (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.availableBudget"
@@ -1857,14 +1857,14 @@
                   required
               /></label
               ><label
-                >Locked Amt<input
+                >Locked Amt (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.lockedAmount"
                   required
               /></label
               ><label
-                >Net Balance<input
+                >Net Balance (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.netBalance"
@@ -1926,11 +1926,11 @@
               <div class="empty" ng-if="!vm.vendorContractsLoading&&!vm.vendorContractsError&&!vm.vendorContracts.length"><i data-lucide="file-search"></i><strong>No OPEX Contracts are linked to this vendor.</strong></div>
             </div>
             <div ng-if="vm.modal.type==='opexBudget'" class="form-grid">
-              <div class="full detail-grid" style="grid-template-columns:1fr 1fr"><div><small>Contract budget ceiling</small><strong>{{vm.money(vm.modal.contractBudget)}}</strong></div><div><small>Annual allocation</small><strong>{{vm.money(vm.form.annualBudget+vm.form.carryForwardAmount-vm.form.returnedAmount)}}</strong></div></div>
+              <div class="full detail-grid" style="grid-template-columns:1fr 1fr"><div><small>Contract budget ceiling (AED)</small><strong>{{vm.money(vm.modal.contractBudget)}}</strong></div><div><small>Annual allocation (AED)</small><strong>{{vm.money(vm.form.annualBudget+vm.form.carryForwardAmount-vm.form.returnedAmount)}}</strong></div></div>
               <label>Budget year<input type="number" min="2000" max="2100" ng-model="vm.form.budgetYear" ng-change="vm.selectOpexBudgetYear()" required /></label>
-              <label>Annual budget<input type="number" min="0" step="0.01" ng-model="vm.form.annualBudget" required /></label>
-              <label>Carry-forward amount<input type="number" min="0" step="0.01" ng-model="vm.form.carryForwardAmount" required /></label>
-              <label>Returned amount<input type="number" min="0" step="0.01" ng-model="vm.form.returnedAmount" required /></label>
+              <label>Annual budget (AED)<input type="number" min="0" step="0.01" ng-model="vm.form.annualBudget" required /></label>
+              <label>Carry-forward amount (AED)<input type="number" min="0" step="0.01" ng-model="vm.form.carryForwardAmount" required /></label>
+              <label>Returned amount (AED)<input type="number" min="0" step="0.01" ng-model="vm.form.returnedAmount" required /></label>
               <div class="approval-monitor-error full" ng-if="vm.opexBudgetError" role="alert"><i data-lucide="alert-triangle"></i><span>{{vm.opexBudgetError}}</span></div>
               <div class="empty full" ng-if="vm.opexBudgetLoading"><i data-lucide="loader-circle"></i><strong>Loading annual budget history...</strong></div>
               <div class="table-scroll full" ng-if="!vm.opexBudgetLoading&&vm.opexBudgetRows.length"><h3 class="form-section-title">Annual utilization</h3><table class="nested"><thead><tr><th>Year</th><th>Annual budget</th><th>Carry-forward</th><th>Returned</th><th>Utilized</th><th>Pending payments</th><th>Outstanding</th></tr></thead><tbody><tr ng-repeat="row in vm.opexBudgetRows track by (row.budgetYear||row.BudgetYear)"><td>{{row.budgetYear||row.BudgetYear}}</td><td>{{vm.money(row.annualBudget!=null?row.annualBudget:row.AnnualBudget)}}</td><td>{{vm.money(row.carryForwardAmount!=null?row.carryForwardAmount:row.CarryForwardAmount)}}</td><td>{{vm.money(row.returnedAmount!=null?row.returnedAmount:row.ReturnedAmount)}}</td><td>{{vm.money(row.utilized!=null?row.utilized:row.Utilized)}}</td><td>{{vm.money(row.pendingPaymentAmount!=null?row.pendingPaymentAmount:row.PendingPaymentAmount)}}</td><td>{{vm.money(row.outstanding!=null?row.outstanding:row.Outstanding)}}</td></tr></tbody></table></div>
@@ -1986,7 +1986,7 @@
                   maxlength="300"
                   required /></label
               ><label
-                >Fund Amount<input
+                >Fund Amount (AED)<input
                   type="text"
                   inputmode="decimal"
                   ng-model="vm.form.fundAmount"

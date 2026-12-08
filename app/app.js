@@ -3734,13 +3734,13 @@
         showInvoices(line);
       };
       vm.budgetSourceAmountFields = [
-        { key: "budget", label: "Budget", required: true },
-        { key: "actualUtilization", label: "Actual Utilization" },
-        { key: "availableBudget", label: "Available Budget" },
-        { key: "lockedAmount", label: "Locked Amt" },
-        { key: "budgetAfterLocked", label: "Budget after Locked Amt" },
-        { key: "claimAmount", label: "Claim Amt" },
-        { key: "netBalance", label: "Net Balance" },
+        { key: "budget", label: "Budget (AED)", required: true },
+        { key: "actualUtilization", label: "Actual Utilization (AED)" },
+        { key: "availableBudget", label: "Available Budget (AED)" },
+        { key: "lockedAmount", label: "Locked Amt (AED)" },
+        { key: "budgetAfterLocked", label: "Budget after Locked Amt (AED)" },
+        { key: "claimAmount", label: "Claim Amt (AED)" },
+        { key: "netBalance", label: "Net Balance (AED)" },
       ];
       vm.openBudgetSource = function () {
         vm.form = { budgetType: "", externalId: "", description: "", actualUtilization: 0 };
