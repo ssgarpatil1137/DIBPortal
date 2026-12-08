@@ -1565,7 +1565,7 @@ DELETE FROM dbo.Invoices WHERE InvoiceId=@InvoiceId;",
             var utilization = Convert.ToDecimal(current["Utilization"]);
             var available = Convert.ToDecimal(current["AvailableBudget"]) + (value.Budget - oldBudget);
             if (available < 0) return BadRequest("Budget cannot be below the amount already utilized or reserved.");
-            Db.Execute("EXEC dbo.sp_UpdateBudget @Id,@Description,@Budget,@Utilization,@Available,@User,@ActualUtilization", P("@Id", budgetSourceId), P("@Description", description), P("@Budget", value.Budget), P("@Utilization", utilization), P("@Available", available), P("@User", User.Identity.Name), P("@ActualUtilization", value.ActualUtilization));
+            Db.Execute("EXEC dbo.sp_UpdateBudget @Id,@Description,@Budget,@Utilization,@Available,@User,@ActualUtilization,@LockedAmount,@NetBalance", P("@Id", budgetSourceId), P("@Description", description), P("@Budget", value.Budget), P("@Utilization", utilization), P("@Available", available), P("@User", User.Identity.Name), P("@ActualUtilization", value.ActualUtilization), P("@LockedAmount", value.LockedAmount), P("@NetBalance", value.NetBalance));
             return Ok();
         }
 

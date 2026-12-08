@@ -1853,7 +1853,22 @@
                   ng-model="vm.form.availableBudget"
                   readonly
                   required
+              /></label
+              ><label
+                >Locked Amt<input
+                  type="text"
+                  inputmode="decimal"
+                  ng-model="vm.form.lockedAmount"
+                  required
+              /></label
+              ><label
+                >Net Balance<input
+                  type="text"
+                  inputmode="decimal"
+                  ng-model="vm.form.netBalance"
+                  required
               /></label>
+              <p class="full form-hint">CET Utilization is shown separately and does not change Available balance.</p>
             </div>
             <div ng-if="vm.modal.type==='currency'" class="form-grid">
               <label

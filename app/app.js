@@ -1813,6 +1813,8 @@
         if (!validateNumericInput(form && form.budget, "Budget", false)) return false;
         if (!validateNumericInput(form && form.actualUtilization, "Actual Utilization", false)) return false;
         if (!validateNumericInput(form && form.availableBudget, "Available budget", false)) return false;
+        if (!validateNumericInput(form && form.lockedAmount, "Locked Amt", false)) return false;
+        if (!validateNumericInput(form && form.netBalance, "Net Balance", false)) return false;
         if (parseNumericInput(form.actualUtilization) < 0) { noticeError("Actual Utilization must be zero or greater."); return false; }
         return true;
       }
@@ -4755,6 +4757,8 @@
           vm.form.utilization = parseNumericInput(vm.form.utilization);
           vm.form.actualUtilization = parseNumericInput(vm.form.actualUtilization);
           vm.form.availableBudget = parseNumericInput(vm.form.availableBudget);
+          vm.form.lockedAmount = parseNumericInput(vm.form.lockedAmount);
+          vm.form.netBalance = parseNumericInput(vm.form.netBalance);
           var savedBudget = angular.copy(vm.form);
           savedBudget.availableBudget = currentAvailable + (savedBudget.budget - currentBudget);
           if (savedBudget.availableBudget < 0) { noticeError("Budget cannot be below the amount already utilized or reserved."); return; }
