@@ -352,6 +352,7 @@
         vm.visibleBudgets = [];
         vm.budgetUsage = [];
         vm.nonProjectBudgetUsage = [];
+        vm.budgetInvoiceUsage = [];
         vm.nonProjectOpex = [];
         vm.jira = [];
         vm.vendors = [];
@@ -4982,6 +4983,7 @@
           vm.budgets = data.budgets || [];
           vm.jira = data.jira || [];
           vm.budgetUsage = data.budgetUsage || [];
+          vm.budgetInvoiceUsage = data.budgetInvoiceUsage || [];
           vm.delegators = data.delegators || [];
           updateNavigation();
           vm.nonProjectBudgetUsage = data.nonProjectBudgetUsage || [];
