@@ -3258,22 +3258,27 @@
       function budgetUsageRowsForSource(budget) {
         var id = String(budgetSourceId(budget) || "");
         if (!id) return [];
-        var projectRows = (vm.budgetUsage || []).filter(function (row) { return String(budgetSourceId(row) || "") === id; });
-        var nonProjectRows = (vm.nonProjectBudgetUsage || []).filter(function (row) { return String(budgetSourceId(row) || "") === id; }).map(function (row) {
-          return {
-            isNonProject: true,
-            budgetType: row.budgetType,
-            projectDisplayId: "OPEX Contract (legacy)",
-            projectName: [row.initiative, row.lineItem, row.vendor].filter(Boolean).join(" · "),
-            petCode: row.memoCamId || row.invoiceNumber || "",
-            petStatus: row.invoiceStatus || "Recorded",
-            petAmount: row.amountApprovedAed
-          };
+        return (vm.budgetInvoiceUsage || []).filter(function (row) {
+          return String(budgetSourceId(row) || "") === id;
+        }).map(function (row) {
+          return angular.extend({}, row, { isNonProject: !row.projectId });
         });
-        return projectRows.concat(nonProjectRows);
       }
       function refreshSelectedBudgetUsageRows() {
         vm.selectedBudgetUsageRows = vm.selectedBudgetUsageSource ? budgetUsageRowsForSource(vm.selectedBudgetUsageSource) : [];
+        if (vm.selectedBudgetUsageSource) {
+          var sourceBudget = Number(vm.selectedBudgetUsageSource.budget || 0);
+          var invoiceTotal = vm.selectedBudgetUsageRows.reduce(function (total, row) {
+            return total + Number(row.invoiceAmount || 0);
+          }, 0);
+          vm.selectedBudgetUsageSummary = {
+            budget: invoiceTotal,
+            utilization: sourceBudget,
+            availableBudget: sourceBudget - invoiceTotal
+          };
+        } else {
+          vm.selectedBudgetUsageSummary = null;
+        }
       }
       vm.openBudgetSourceUsage = function (budget) {
         vm.selectedBudgetUsageSource = budget;
@@ -3288,6 +3293,7 @@
       vm.closeBudgetSourceUsage = function () {
         vm.selectedBudgetUsageSource = null;
         vm.selectedBudgetUsageRows = [];
+        vm.selectedBudgetUsageSummary = null;
       };
       vm.isBudgetSourceUsageOpen = function (budget) {
         return !!vm.selectedBudgetUsageSource && String(budgetSourceId(vm.selectedBudgetUsageSource) || "") === String(budgetSourceId(budget) || "");

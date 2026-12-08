@@ -2140,21 +2140,21 @@
               <div class="detail-grid" style="grid-template-columns:repeat(5,1fr)">
                 <div><small>Type</small><strong>{{vm.selectedBudgetUsageSource.budgetType}}</strong></div>
                 <div><small>Source</small><strong>{{vm.selectedBudgetUsageSource.externalId}}</strong></div>
-                <div><small>Budget</small><strong>{{vm.money(vm.selectedBudgetUsageSource.budget)}}</strong></div>
-                <div><small>Utilized</small><strong>{{vm.money(vm.selectedBudgetUsageSource.utilization)}}</strong></div>
-                <div><small>Available</small><strong>{{vm.money(vm.selectedBudgetUsageSource.availableBudget)}}</strong></div>
+                <div><small>Budget (invoice total)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.budget)}}</strong></div>
+                <div><small>Utilized (source budget)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.utilization)}}</strong></div>
+                <div><small>Available (Utilized − Budget)</small><strong>{{vm.money(vm.selectedBudgetUsageSummary.availableBudget)}}</strong></div>
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.selectedBudgetUsageRows.length">
                 <table class="nested source-detail-table">
-                  <thead><tr><th>Budget type</th><th>Project ID</th><th>Project</th><th>PET reference</th><th>PET status</th><th>Project utilized</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Type</th><th>Project ID</th><th>Project / Initiative</th><th>PET / Contract Ref</th><th>Invoice No.</th><th>Invoice Status</th><th>Invoice Amount</th><th>Action</th></tr></thead>
                   <tbody>
-                    <tr ng-repeat="row in vm.selectedBudgetUsageRows track by $index"><td><span class="budget-type">{{row.budgetType||''}}</span></td><td>{{row.projectDisplayId||row.jiraKey||row.projectCode||row.projectId}}</td><td title="{{row.projectName}}"><span class="truncate-cell wide-cell">{{row.projectName}}</span></td><td>{{row.petCode}}</td><td><span class="status" ng-class="vm.statusClass(row.petStatus)">{{row.petStatus||''}}</span></td><td>{{vm.money(row.petAmount||row.approvedAmount||row.amount)}}</td><td><button type="button" class="btn compact secondary" ng-if="!row.isNonProject" ng-click="vm.openBudgetUsageProject(row)"><i data-lucide="folder-open"></i>Open</button></td></tr>
+                    <tr ng-repeat="row in vm.selectedBudgetUsageRows track by $index"><td><span class="budget-type">{{row.projectType||''}}</span></td><td>{{row.projectDisplayId||'—'}}</td><td title="{{row.projectName}}"><span class="truncate-cell wide-cell">{{row.projectName}}</span></td><td>{{row.petReference||'—'}}</td><td>{{row.invoiceNumber||'—'}}</td><td><span class="status" ng-class="vm.statusClass(row.invoiceStatus)">{{row.invoiceStatus||''}}</span></td><td>{{vm.money(row.invoiceAmount)}}</td><td><button type="button" class="btn compact secondary" ng-if="row.projectId" ng-click="vm.openBudgetUsageProject(row)"><i data-lucide="folder-open"></i>Open</button></td></tr>
                   </tbody>
                 </table>
               </div>
               <div class="empty" ng-if="!vm.selectedBudgetUsageRows.length">
                 <i data-lucide="landmark"></i>
-                <strong>No project utilization is recorded for this source.</strong>
+                <strong>No non-Rejected invoice amounts are recorded for this source.</strong>
               </div>
             </div>
             <div class="pet-row-dialog" ng-if="vm.petRowEditor">
