@@ -11,6 +11,7 @@ GO
 IF OBJECT_ID('dbo.CK_PETRequests_DraftAmount','C') IS NULL
 BEGIN
     DECLARE @PetAmountConstraint sysname;
+    DECLARE @DropConstraintSql nvarchar(max);
     WHILE EXISTS(
         SELECT 1 FROM sys.check_constraints
         WHERE parent_object_id=OBJECT_ID('dbo.PETRequests')
@@ -23,7 +24,8 @@ BEGIN
         WHERE parent_object_id=OBJECT_ID('dbo.PETRequests')
           AND definition LIKE '%RequestedAmount%'
           AND name<>'CK_PETRequests_DraftAmount';
-        EXEC(N'ALTER TABLE dbo.PETRequests DROP CONSTRAINT ' + QUOTENAME(@PetAmountConstraint));
+        SET @DropConstraintSql=N'ALTER TABLE dbo.PETRequests DROP CONSTRAINT '+QUOTENAME(@PetAmountConstraint);
+        EXEC sys.sp_executesql @DropConstraintSql;
         SET @PetAmountConstraint=NULL;
     END;
     ALTER TABLE dbo.PETRequests ADD CONSTRAINT CK_PETRequests_DraftAmount
@@ -49,9 +51,9 @@ BEGIN
   THROW 50001,'Budget source does not match CAPEX/OPEX selection.',1;
  IF @IsOpexContract=1
  BEGIN
-  IF NOT @SaveAsDraft AND (@BudgetType<>'OPEX' OR @BudgetSource IS NULL)
+  IF @SaveAsDraft=0 AND (@BudgetType<>'OPEX' OR @BudgetSource IS NULL)
    THROW 50001,'Select an OPEX budget source for this OPEX Contract.',1;
-  IF @SaveAsDraft AND @BudgetType IS NOT NULL AND @BudgetType<>'OPEX'
+  IF @SaveAsDraft=1 AND @BudgetType IS NOT NULL AND @BudgetType<>'OPEX'
    THROW 50001,'OPEX Contract budget type must be OPEX.',1;
   SET @RequiresPet=0;
   SET @SkipReview=1;
