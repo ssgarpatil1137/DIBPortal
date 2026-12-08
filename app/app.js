@@ -3268,14 +3268,14 @@
       function refreshSelectedBudgetUsageRows() {
         vm.selectedBudgetUsageRows = vm.selectedBudgetUsageSource ? budgetUsageRowsForSource(vm.selectedBudgetUsageSource) : [];
         if (vm.selectedBudgetUsageSource) {
-          var sourceBudget = Number(vm.selectedBudgetUsageSource.budget || 0);
+          var cetUtilization = Number(vm.selectedBudgetUsageSource.utilization || 0);
           var invoiceTotal = vm.selectedBudgetUsageRows.reduce(function (total, row) {
             return total + Number(row.invoiceAmount || 0);
           }, 0);
           vm.selectedBudgetUsageSummary = {
             budget: invoiceTotal,
-            utilization: sourceBudget,
-            availableBudget: sourceBudget - invoiceTotal
+            utilization: cetUtilization,
+            availableBudget: cetUtilization - invoiceTotal
           };
         } else {
           vm.selectedBudgetUsageSummary = null;
