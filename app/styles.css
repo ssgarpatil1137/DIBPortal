@@ -4425,3 +4425,18 @@ table td {
   overflow-wrap: anywhere;
   text-overflow: clip !important;
 }
+
+.project-register-table .text-link {
+  display: block;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  text-overflow: clip !important;
+}
+
+.project-register-table.opex-contract-register-table th:nth-child(2),
+.project-register-table.opex-contract-register-table td:nth-child(2) {
+  width: 150px;
+  min-width: 150px;
+}
