@@ -4404,3 +4404,24 @@ th[aria-sort="descending"] .sort-btn:after {
     max-width: 100%;
   }
 }
+
+table th,
+table td {
+  height: auto !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-overflow: clip !important;
+  vertical-align: top;
+}
+
+.project-name,
+.truncate-cell,
+.wide-cell {
+  max-width: 100%;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  text-overflow: clip !important;
+}
