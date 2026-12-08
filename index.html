@@ -151,6 +151,7 @@
                 placeholder="{{vm.tab==='portfolio'?'Search ID, project, owner':'Search contract, initiative, vendor'}}" /></label
               ><select ng-model="vm.statusFilter" ng-change="vm.updateView()">
               <option value="">All statuses</option>
+              <option>Draft</option>
               <option>Active</option>
               <option>Registered</option>
               <option>Pending Review</option>
@@ -207,7 +208,7 @@
                     {{project.projectName}}
                   </span>
                 </td>
-                <td class="project-type-cell" title="{{project.projectType}} · {{project.platformName}} · {{project.contractYear}}">{{project.projectType}}<small ng-if="project.platformName" class="platform-tag" title="Platform">{{project.platformName}}</small><small ng-if="project.contractYear" class="platform-tag" title="Contract year">{{project.contractYear}}</small><small ng-if="project.contractEndDate&&!project.isExpiredUnclosed" class="contract-expiry" title="Contract expiry">Ends {{project.contractEndDate|date:'dd-MMM-yyyy'}} · {{project.daysToExpiry}} days</small><small ng-if="project.isExpiredUnclosed" class="contract-expired" title="Expired contract is still open">Expired {{project.contractEndDate|date:'dd-MMM-yyyy'}} · Open</small></td>
+                <td class="project-type-cell" title="{{project.projectType}} · {{project.platformName}} · {{project.contractYear}}">{{project.projectType}}<small ng-if="project.status==='Draft'" class="platform-tag">Draft</small><small ng-if="project.platformName" class="platform-tag" title="Platform">{{project.platformName}}</small><small ng-if="project.contractYear" class="platform-tag" title="Contract year">{{project.contractYear}}</small><small ng-if="project.contractEndDate&&!project.isExpiredUnclosed" class="contract-expiry" title="Contract expiry">Ends {{project.contractEndDate|date:'dd-MMM-yyyy'}} · {{project.daysToExpiry}} days</small><small ng-if="project.isExpiredUnclosed" class="contract-expired" title="Expired contract is still open">Expired {{project.contractEndDate|date:'dd-MMM-yyyy'}} · Open</small></td>
                 <td title="{{project.accountableExecLead}}">{{project.accountableExecLead}}</td>
                 <td title="{{project.smeLead}}">{{project.smeLead}}</td>
                 <td title="{{project.projectManager}}">{{project.projectManager}}</td>
@@ -237,14 +238,14 @@
                     ><button
                       class="icon-btn accent"
                       title="Add PET"
-                      ng-if="vm.can('request')&&!vm.isOpexContract(project)&&project.requiresPet!==false"
+                      ng-if="vm.can('request')&&!vm.isOpexContract(project)&&project.requiresPet!==false&&project.status!=='Draft'"
                       ng-click="vm.openPet(project)"
                     >
                       <i data-lucide="file-plus-2"></i></button
                     ><button
                       class="icon-btn accent"
                       title="Add budget line"
-                      ng-if="vm.can('request')&&!vm.isOpexContract(project)&&project.requiresPet!==false"
+                      ng-if="vm.can('request')&&!vm.isOpexContract(project)&&project.requiresPet!==false&&project.status!=='Draft'"
                       ng-disabled="!vm.petForNewBudgetLine(project)&&!(project.approvedPetCount>0&&!project.petsLoaded)"
                       ng-click="vm.openProjectBudgetLine(project)"
                     >
@@ -252,21 +253,21 @@
                     ><button
                       class="icon-btn"
                       title="Upload PET template"
-                      ng-if="vm.can('request')&&!vm.isOpexContract(project)&&project.requiresPet!==false"
+                      ng-if="vm.can('request')&&!vm.isOpexContract(project)&&project.requiresPet!==false&&project.status!=='Draft'"
                       ng-click="vm.openUpload('pet',project)"
                     >
                       <i data-lucide="upload"></i></button
                     ><button
                       class="icon-btn accent"
                       title="Add invoice"
-                      ng-if="vm.can('request')&&vm.isOpexContract(project)"
+                      ng-if="vm.can('request')&&vm.isOpexContract(project)&&project.status!=='Draft'"
                       ng-click="vm.openContractInvoice(project)"
                     >
                       <i data-lucide="receipt-text"></i></button
                     ><button
                       class="icon-btn"
                       title="Upload invoices from CSV or Excel"
-                      ng-if="vm.can('request')&&vm.isOpexContract(project)"
+                      ng-if="vm.can('request')&&vm.isOpexContract(project)&&project.status!=='Draft'"
                       ng-click="vm.openUpload('contractInvoice',project)"
                     >
                       <i data-lucide="upload"></i></button
@@ -464,7 +465,10 @@
                         <tbody ng-repeat="line in vm.visibleBudgetLines(project)">
                           <tr>
                             <td>{{$index+1}}</td>
-                            <td>{{line.vendor}}</td>
+                            <td>
+                              {{line.vendor}}
+                              <span class="status" ng-if="line.status==='Draft'">Draft</span>
+                            </td>
                             <td>{{line.justification}}</td>
                             <td>{{vm.money(line.cost)}}</td>
                             <td>{{line.currency}}</td>
@@ -492,7 +496,7 @@
                                   <i data-lucide="pencil"></i></button
                                 ><button
                                   class="icon-btn"
-                                  ng-if="vm.can('request')"
+                                  ng-if="vm.can('request')&&line.status!=='Draft'"
                                   ng-click="vm.openUpload('invoice',line)"
                                   title="Upload invoices"
                                 >
@@ -1710,6 +1714,7 @@
               ><div><small>System entry date</small><strong>{{vm.form.systemEntryDate?(vm.form.systemEntryDate|date:'dd-MMM-yyyy HH:mm'):'Set when saved'}}</strong></div
               ><label
                 >Invoice status<select ng-model="vm.form.invoiceStatus">
+                  <option ng-if="vm.form.invoiceStatus==='Draft'">Draft</option>
                   <option ng-if="vm.isOpexContract(vm.selectedProject)">In Progress</option>
                   <option ng-if="!vm.isOpexContract(vm.selectedProject)">Raised</option>
                   <option ng-if="!vm.isOpexContract(vm.selectedProject)">Received</option>
@@ -2200,6 +2205,8 @@
           <footer ng-if="vm.modal.type!=='jira'&&vm.modal.type!=='history'&&vm.modal.type!=='projectActivity'&&vm.modal.type!=='vendorContracts'&&vm.modal.type!=='spend'&&vm.modal.type!=='invoiceView'&&vm.modal.type!=='budgetLineDocuments'&&vm.modal.type!=='reportDetail'&&vm.modal.type!=='glUtilization'&&vm.modal.type!=='budgetUtilization'">
             <button type="button" class="btn secondary" ng-click="vm.close()">
               Cancel</button
+            ><button type="button" class="btn secondary" ng-if="vm.canSaveCurrentDraft()" ng-click="vm.saveModal(true)">
+              Save as draft</button
             ><button type="submit" class="btn primary">
               <i data-lucide="check"></i>{{vm.modal.kind==='nonProject'&&vm.nonProjectEntryMode==='manual'?(vm.nonProjectEditId?'Update record':'Save OPEX record'):vm.modal.submit}}
             </button>

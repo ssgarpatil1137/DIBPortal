@@ -456,13 +456,13 @@ namespace DFM.Web.Controllers
                     invoiceSummary.InvoiceSummary
                     FROM dbo.vw_ProjectPortfolio p
                     OUTER APPLY (SELECT COUNT(*) InvoiceCount,
-                        SUM(CASE WHEN i.InvoiceStatus<>'Rejected' THEN i.InvoiceAmount ELSE 0 END) InvoicedAmount,
-                        SUM(CASE WHEN i.InvoiceStatus NOT IN ('Paid','Settled','Rejected') THEN i.InvoiceAmount ELSE 0 END) PendingPaymentAmount,
+                        SUM(CASE WHEN i.InvoiceStatus NOT IN ('Rejected','Draft') THEN i.InvoiceAmount ELSE 0 END) InvoicedAmount,
+                        SUM(CASE WHEN i.InvoiceStatus NOT IN ('Paid','Settled','Rejected','Draft') THEN i.InvoiceAmount ELSE 0 END) PendingPaymentAmount,
                         STUFF((SELECT ', ' + ISNULL(i2.InvoiceNumber,'') + ' [' + ISNULL(i2.InvoiceStatus,'') + '] ' + CONVERT(nvarchar(30),i2.InvoiceAmount)
-                            FROM dbo.Invoices i2 WHERE i2.ProjectId=p.ProjectId ORDER BY i2.InvoiceId
+                            FROM dbo.Invoices i2 WHERE i2.ProjectId=p.ProjectId AND i2.InvoiceStatus<>'Draft' ORDER BY i2.InvoiceId
                             FOR XML PATH(''),TYPE).value('.','nvarchar(max)'),1,2,'') InvoiceSummary
-                        FROM dbo.Invoices i WHERE i.ProjectId=p.ProjectId) invoiceSummary
-                    WHERE p.VendorId=@VendorId AND p.ProjectType=N'OPEX Contract'
+                        FROM dbo.Invoices i WHERE i.ProjectId=p.ProjectId AND i.InvoiceStatus<>'Draft') invoiceSummary
+                    WHERE p.VendorId=@VendorId AND p.ProjectType=N'OPEX Contract' AND p.Status<>'Draft'
                     ORDER BY p.ContractEndDate,p.ContractNumber", P("@VendorId", vendorId));
                 return Ok(new { vendor = vendor, contracts = contracts });
             }
@@ -494,7 +494,7 @@ namespace DFM.Web.Controllers
                         @OldAnnualBudget DECIMAL(19,2),@OldCarryForward DECIMAL(19,2),@OldReturned DECIMAL(19,2);
                     SELECT @ContractBudget=ContractBudget FROM dbo.Projects WITH(UPDLOCK,HOLDLOCK) WHERE ProjectId=@ProjectId AND ProjectType=N'OPEX Contract';
                     IF @ContractBudget IS NULL THROW 50090,'OPEX Contract was not found or has no contract budget.',1;
-                    SELECT @Utilized=ISNULL(SUM(InvoiceAmount),0) FROM dbo.Invoices WHERE ProjectId=@ProjectId AND YEAR(InvoiceDate)=@BudgetYear AND InvoiceStatus<>'Rejected';
+                    SELECT @Utilized=ISNULL(SUM(InvoiceAmount),0) FROM dbo.Invoices WHERE ProjectId=@ProjectId AND YEAR(InvoiceDate)=@BudgetYear AND InvoiceStatus NOT IN ('Rejected','Draft');
                     SELECT @OtherAnnualBudget=ISNULL(SUM(AnnualBudget),0) FROM dbo.OpexContractBudgets WITH(UPDLOCK,HOLDLOCK) WHERE ProjectId=@ProjectId AND BudgetYear<>@BudgetYear;
                     IF @OtherAnnualBudget+@AnnualBudget>@ContractBudget THROW 50091,'Annual budgets cannot exceed the OPEX Contract budget.',1;
                     IF @AnnualBudget+@CarryForwardAmount-@ReturnedAmount<@Utilized THROW 50093,'Annual allocation cannot be less than invoices already charged to that year.',1;
@@ -523,8 +523,8 @@ namespace DFM.Web.Controllers
                 b.AnnualBudget+b.CarryForwardAmount-b.ReturnedAmount-ISNULL(usage.Utilized,0) Outstanding,
                 b.CreatedUtc,b.CreatedBy,b.UpdatedUtc,b.UpdatedBy
                 FROM dbo.OpexContractBudgets b
-                OUTER APPLY (SELECT SUM(CASE WHEN i.InvoiceStatus<>'Rejected' THEN i.InvoiceAmount ELSE 0 END) Utilized,
-                    SUM(CASE WHEN i.InvoiceStatus NOT IN ('Paid','Settled','Rejected') THEN i.InvoiceAmount ELSE 0 END) PendingPaymentAmount
+                OUTER APPLY (SELECT SUM(CASE WHEN i.InvoiceStatus NOT IN ('Rejected','Draft') THEN i.InvoiceAmount ELSE 0 END) Utilized,
+                    SUM(CASE WHEN i.InvoiceStatus NOT IN ('Paid','Settled','Rejected','Draft') THEN i.InvoiceAmount ELSE 0 END) PendingPaymentAmount
                     FROM dbo.Invoices i WHERE i.ProjectId=b.ProjectId AND YEAR(i.InvoiceDate)=b.BudgetYear) usage
                 WHERE b.ProjectId=@ProjectId ORDER BY b.BudgetYear DESC", P("@ProjectId", projectId));
         }
@@ -576,8 +576,8 @@ namespace DFM.Web.Controllers
                     bl.LpoRequest,
                     bl.LpoStatus,
                     bl.CreatedUtc BudgetLineCreatedUtc,
-                    (SELECT ISNULL(SUM(i.InvoiceAmount),0) FROM dbo.Invoices i WHERE i.BudgetLineId=bl.BudgetLineId AND i.InvoiceStatus<>'Rejected') InvoicedAmount,
-                    (SELECT ISNULL(SUM(i.InvoiceAmount),0) FROM dbo.Invoices i WHERE i.BudgetLineId=bl.BudgetLineId AND i.InvoiceStatus NOT IN ('Paid','Settled','Rejected')) PendingPaymentAmount,
+                    (SELECT ISNULL(SUM(i.InvoiceAmount),0) FROM dbo.Invoices i WHERE i.BudgetLineId=bl.BudgetLineId AND i.InvoiceStatus NOT IN ('Rejected','Draft')) InvoicedAmount,
+                    (SELECT ISNULL(SUM(i.InvoiceAmount),0) FROM dbo.Invoices i WHERE i.BudgetLineId=bl.BudgetLineId AND i.InvoiceStatus NOT IN ('Paid','Settled','Rejected','Draft')) PendingPaymentAmount,
                     CAST(NULL AS nvarchar(100)) ContractNumber
                 FROM dbo.BudgetLines bl
                 JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId
@@ -585,6 +585,9 @@ namespace DFM.Web.Controllers
                 LEFT JOIN dbo.BudgetSources bs ON bs.BudgetSourceId=p.BudgetSourceId
                 LEFT JOIN dbo.JiraIssues ji ON ji.JiraKey=p.JiraKey
                 WHERE UPPER(LTRIM(RTRIM(ISNULL(bl.GlNumber,''))))=UPPER(LTRIM(RTRIM(@GlNumber)))
+                    AND ISNULL(bl.Status,'Active')<>'Draft'
+                    AND ISNULL(pet.Status,'')<>'Draft'
+                    AND ISNULL(p.Status,'')<>'Draft'
                 UNION ALL
                 SELECT p.ProjectId,p.ProjectCode,COALESCE(NULLIF(ji.DemandId,''),NULLIF(p.JiraKey,''),p.ProjectCode),p.ProjectName,p.ProjectType,p.ProjectManager,p.BudgetType,
                     bs.ExternalId,bs.Description,CAST(NULL AS int),CAST(NULL AS nvarchar(50)),p.ContractStatus,p.ContractBudget,CAST('AED' AS char(3)),CAST(NULL AS datetime2),CAST(NULL AS int),
@@ -595,10 +598,11 @@ namespace DFM.Web.Controllers
                 LEFT JOIN dbo.JiraIssues ji ON ji.JiraKey=p.JiraKey
                 LEFT JOIN dbo.Vendors v ON v.VendorId=p.VendorId
                 OUTER APPLY (SELECT
-                    SUM(CASE WHEN i.InvoiceStatus<>'Rejected' THEN i.InvoiceAmount ELSE 0 END) InvoicedAmount,
-                    SUM(CASE WHEN i.InvoiceStatus NOT IN ('Paid','Settled','Rejected') THEN i.InvoiceAmount ELSE 0 END) PendingPaymentAmount
+                    SUM(CASE WHEN i.InvoiceStatus NOT IN ('Rejected','Draft') THEN i.InvoiceAmount ELSE 0 END) InvoicedAmount,
+                    SUM(CASE WHEN i.InvoiceStatus NOT IN ('Paid','Settled','Rejected','Draft') THEN i.InvoiceAmount ELSE 0 END) PendingPaymentAmount
                     FROM dbo.Invoices i WHERE i.ProjectId=p.ProjectId) invoiceSummary
-                WHERE p.ProjectType=N'OPEX Contract' AND UPPER(LTRIM(RTRIM(ISNULL(p.ContractGlNumber,''))))=UPPER(LTRIM(RTRIM(@GlNumber)))
+                WHERE p.ProjectType=N'OPEX Contract' AND p.Status<>'Draft'
+                    AND UPPER(LTRIM(RTRIM(ISNULL(p.ContractGlNumber,''))))=UPPER(LTRIM(RTRIM(@GlNumber)))
                 ORDER BY ProjectCode,PetCode,BudgetLineId,ContractNumber", P("@GlNumber", glNumber)));
             }
             catch (SqlException ex) { return BadRequest(ex.Message); }
@@ -737,12 +741,15 @@ namespace DFM.Web.Controllers
 
         private static void EnsureProjectBudgetSelection(PetRequest value)
         {
-            var project = Db.Query("SELECT BudgetType,BudgetSourceId,ProjectType FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId)).FirstOrDefault();
+            var project = Db.Query("SELECT BudgetType,BudgetSourceId,ProjectType,Status FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId)).FirstOrDefault();
             if (project == null) throw new ArgumentException("Project was not found.");
+            if (string.Equals(Convert.ToString(project["Status"]), "Draft", StringComparison.OrdinalIgnoreCase) && !value.SaveAsDraft) throw new ArgumentException("Complete the project registration before submitting a PET.");
             var currentType = Convert.ToString(project["BudgetType"]);
             var currentSource = project["BudgetSourceId"] == null || project["BudgetSourceId"] == DBNull.Value ? (int?)null : Convert.ToInt32(project["BudgetSourceId"]);
             if (!string.IsNullOrWhiteSpace(currentType) && currentSource.HasValue) return;
+            if (value.SaveAsDraft && !value.BudgetSourceId.HasValue && !currentSource.HasValue) return;
             var budgetType = NormalizeBudgetType(value.BudgetType);
+            if (value.SaveAsDraft && string.IsNullOrWhiteSpace(budgetType) && !value.BudgetSourceId.HasValue) return;
             if (OpexContract.IsProjectType(Convert.ToString(project["ProjectType"])) && budgetType != "OPEX") throw new ArgumentException("OPEX Contract budget type must be OPEX.");
             ValidateBudgetSourceSelection(budgetType, value.BudgetSourceId);
             Db.Execute("UPDATE dbo.Projects SET BudgetType=@BudgetType,BudgetSourceId=@BudgetSourceId,UpdatedUtc=SYSUTCDATETIME() WHERE ProjectId=@ProjectId AND (BudgetType IS NULL OR BudgetSourceId IS NULL)", P("@BudgetType", budgetType), P("@BudgetSourceId", value.BudgetSourceId), P("@ProjectId", value.ProjectId));
@@ -774,13 +781,19 @@ namespace DFM.Web.Controllers
             if (value == null || string.IsNullOrWhiteSpace(value.ProjectName)) return BadRequest("Project name is required.");
             try
             {
+                var completingDraft = value.ProjectId.HasValue && Db.Query("SELECT ProjectId FROM dbo.Projects WHERE ProjectId=@ProjectId AND Status='Draft'", P("@ProjectId", value.ProjectId)).Any();
+                if (value.SaveAsDraft && value.ProjectId.HasValue && !completingDraft) return BadRequest("Only a new or existing draft project can be saved as draft.");
+                var requireRegistrationDetails = !value.SaveAsDraft && (!value.ProjectId.HasValue || completingDraft);
                 PreserveRegisteredProjectIdentity(value);
-                ApplyOpexContractRules(value);
-                ValidatePlatformSelection(value);
+                ApplyOpexContractRules(value, requireRegistrationDetails);
+                ValidatePlatformSelection(value, requireRegistrationDetails);
+                if (requireRegistrationDetails && !value.IsOpexContract &&
+                    (string.IsNullOrWhiteSpace(value.AccountableExecLead) || string.IsNullOrWhiteSpace(value.AccountableExec)))
+                    return BadRequest("Accountable Exec Lead and Accountable Executive are required.");
                 var duplicate = DuplicateProjectRegistrationMessage(value);
                 if (duplicate != null) return BadRequest(duplicate);
                 value.BudgetType = NormalizeBudgetType(value.BudgetType);
-                ValidateBudgetSourceSelection(value.BudgetType, value.BudgetSourceId);
+                if (!value.SaveAsDraft || value.BudgetSourceId.HasValue) ValidateBudgetSourceSelection(value.BudgetType, value.BudgetSourceId);
                 var requiresPet = true;
                 var skipReview = false;
                 var workflowFlags = Db.Query("SELECT CASE WHEN COL_LENGTH('dbo.Projects','RequiresPet') IS NOT NULL AND COL_LENGTH('dbo.Projects','SkipReview') IS NOT NULL THEN 1 ELSE 0 END HasWorkflowFlags").FirstOrDefault();
@@ -797,11 +810,11 @@ namespace DFM.Web.Controllers
                 List<Dictionary<string, object>> rows;
                 try
                 {
-                    rows = Db.Query("EXEC dbo.sp_SaveProject @ProjectId,@IsJira,@JiraKey,@Name,@Type,@Lead,@Executive,@Sme,@Size,@SizingScores,@Manager,@BudgetType,@BudgetSource,@RequiresPet,@SkipReview,@User", P("@ProjectId", value.ProjectId), P("@IsJira", value.IsJira), P("@JiraKey", value.JiraKey), P("@Name", value.ProjectName), P("@Type", value.ProjectType), P("@Lead", value.AccountableExecLead), P("@Executive", value.AccountableExec), P("@Sme", value.SmeLead), P("@Size", PlainProjectSize(value.ProjectSize)), P("@SizingScores", value.ProjectSizingScores), P("@Manager", value.ProjectManager), P("@BudgetType", value.BudgetType), P("@BudgetSource", value.BudgetSourceId), P("@RequiresPet", requiresPet), P("@SkipReview", skipReview), P("@User", User.Identity.Name));
+                    rows = Db.Query("EXEC dbo.sp_SaveProject @ProjectId,@IsJira,@JiraKey,@Name,@Type,@Lead,@Executive,@Sme,@Size,@SizingScores,@Manager,@BudgetType,@BudgetSource,@RequiresPet,@SkipReview,@User,@SaveAsDraft", P("@ProjectId", value.ProjectId), P("@IsJira", value.IsJira), P("@JiraKey", value.JiraKey), P("@Name", value.ProjectName), P("@Type", value.ProjectType), P("@Lead", value.AccountableExecLead ?? ""), P("@Executive", value.AccountableExec ?? ""), P("@Sme", value.SmeLead), P("@Size", PlainProjectSize(value.ProjectSize)), P("@SizingScores", value.ProjectSizingScores), P("@Manager", value.ProjectManager), P("@BudgetType", value.BudgetType), P("@BudgetSource", value.BudgetSourceId), P("@RequiresPet", requiresPet), P("@SkipReview", skipReview), P("@User", User.Identity.Name), P("@SaveAsDraft", value.SaveAsDraft));
                 }
                 catch (SqlException ex)
                 {
-                    if (!ProcedureParameterError(ex)) throw;
+                    if (!ProcedureParameterError(ex) || value.SaveAsDraft) throw;
                     rows = Db.Query("EXEC dbo.sp_SaveProject @ProjectId,@IsJira,@JiraKey,@Name,@Type,@Lead,@Executive,@Sme,@Size,@Manager,@BudgetType,@BudgetSource,@User", P("@ProjectId", value.ProjectId), P("@IsJira", value.IsJira), P("@JiraKey", value.JiraKey), P("@Name", value.ProjectName), P("@Type", value.ProjectType), P("@Lead", value.AccountableExecLead), P("@Executive", value.AccountableExec), P("@Sme", value.SmeLead), P("@Size", ProjectSizeForLegacyDatabase(value)), P("@Manager", value.ProjectManager), P("@BudgetType", value.BudgetType), P("@BudgetSource", value.BudgetSourceId), P("@User", User.Identity.Name));
                 }
                 var saved = rows.FirstOrDefault();
@@ -875,7 +888,7 @@ namespace DFM.Web.Controllers
             value.JiraKey = Convert.ToString(existing["JiraKey"]);
         }
 
-        private static void ApplyOpexContractRules(ProjectRequest value)
+        private static void ApplyOpexContractRules(ProjectRequest value, bool requireRegistrationDetails)
         {
             if (value.ProjectId.HasValue)
             {
@@ -888,14 +901,14 @@ namespace DFM.Web.Controllers
                 value.ProjectSize = null;
                 value.ProjectSizingScores = null;
                 value.ProjectManager = null;
-                if (string.IsNullOrWhiteSpace(value.AccountableExecLead) || string.IsNullOrWhiteSpace(value.AccountableExec)) throw new ArgumentException("Select Accountable Exec Lead and Accountable Executive.");
+                if (requireRegistrationDetails && (string.IsNullOrWhiteSpace(value.AccountableExecLead) || string.IsNullOrWhiteSpace(value.AccountableExec))) throw new ArgumentException("Select Accountable Exec Lead and Accountable Executive.");
                 if (!value.ProjectId.HasValue)
                 {
                     value.IsJira = false;
                     value.JiraKey = null;
                 }
                 if (!string.IsNullOrWhiteSpace(value.BudgetType) && !value.BudgetType.Trim().Equals("OPEX", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("OPEX Contract budget type must be OPEX.");
-                ValidateOpexContractDetails(value);
+                ValidateOpexContractDetails(value, requireRegistrationDetails);
             }
             else if (OpexContract.IsProjectType(value.ProjectType))
             {
@@ -903,9 +916,10 @@ namespace DFM.Web.Controllers
             }
         }
 
-        private static void ValidateOpexContractDetails(ProjectRequest value)
+        private static void ValidateOpexContractDetails(ProjectRequest value, bool requireRegistrationDetails)
         {
-            if (!value.ProjectId.HasValue)
+            if (value.SaveAsDraft && string.IsNullOrWhiteSpace(value.ContractNumber)) throw new ArgumentException("Contract number is required to identify the draft.");
+            if (requireRegistrationDetails)
             {
                 if (!value.VendorId.HasValue) throw new ArgumentException("Vendor is required.");
                 if (string.IsNullOrWhiteSpace(value.ContractNumber)) throw new ArgumentException("Contract number is required.");
@@ -939,7 +953,7 @@ namespace DFM.Web.Controllers
                 var unpaid = Db.Query(@"SELECT TOP 1 i.InvoiceId FROM dbo.Invoices i
                     LEFT JOIN dbo.BudgetLines bl ON bl.BudgetLineId=i.BudgetLineId
                     LEFT JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId
-                    WHERE (i.ProjectId=@ProjectId OR pet.ProjectId=@ProjectId) AND (i.InvoiceStatus<>N'Paid' OR i.PaymentDate IS NULL)", P("@ProjectId", projectId)).FirstOrDefault();
+                    WHERE (i.ProjectId=@ProjectId OR pet.ProjectId=@ProjectId) AND i.InvoiceStatus<>N'Draft' AND (i.InvoiceStatus<>N'Paid' OR i.PaymentDate IS NULL)", P("@ProjectId", projectId)).FirstOrDefault();
                 if (unpaid != null) throw new ArgumentException("The contract cannot be closed until all invoices are Paid and have a payment date.");
             }
             Db.Execute(@"UPDATE dbo.Projects SET PlatformId=@PlatformId,VendorId=@VendorId,ContractNumber=@ContractNumber,
@@ -954,12 +968,12 @@ namespace DFM.Web.Controllers
         }
 
         // Platform applies only to OPEX Contracts: required on registration; existing contracts without one can still be edited.
-        private static void ValidatePlatformSelection(ProjectRequest value)
+        private static void ValidatePlatformSelection(ProjectRequest value, bool requireRegistrationDetails)
         {
             if (!value.IsOpexContract) { value.PlatformId = null; return; }
             if (!value.PlatformId.HasValue)
             {
-                if (!value.ProjectId.HasValue) throw new ArgumentException("Platform is required.");
+                if (requireRegistrationDetails) throw new ArgumentException("Platform is required.");
                 return;
             }
             var platform = Db.Query(@"SELECT pl.IsActive,CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.Projects p WHERE p.ProjectId=@ProjectId AND p.PlatformId=pl.PlatformId) THEN 1 ELSE 0 END AS bit) IsCurrent
@@ -1055,9 +1069,15 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
         {
             if (IsApproverOnly()) return RejectApproverWrite();
             if (value == null) return BadRequest("PET details are required.");
+            value.Code = (value.Code ?? "").Trim();
+            if (value.SaveAsDraft && string.IsNullOrWhiteSpace(value.Code)) return BadRequest("PET code is required to identify the draft.");
+            value.Currency = string.IsNullOrWhiteSpace(value.Currency) ? "AED" : value.Currency;
             try
             {
                 if (OpexContract.IsProject(value.ProjectId)) return BadRequest("OPEX Contracts do not use PET Requests. Add invoices directly to the contract.");
+                if (value.SaveAsDraft && value.PetId.HasValue &&
+                    !Db.Query("SELECT PetId FROM dbo.PETRequests WHERE PetId=@PetId AND Status='Draft'", P("@PetId", value.PetId)).Any())
+                    return BadRequest("Only a new or existing draft PET can be saved as draft.");
                 EnsureProjectBudgetSelection(value);
                 Dictionary<string, object> previousPet = null;
                 if (value.PetId.HasValue)
@@ -1065,7 +1085,7 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                     previousPet = Db.Query("SELECT * FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", value.PetId)).FirstOrDefault();
                     if (previousPet == null) return BadRequest("PET request was not found.");
                     var existingStatus = Convert.ToString(previousPet["Status"]).Trim();
-                    if (!EditablePetStatus(existingStatus)) return BadRequest("PET requests can be edited only while Pending Review or Sent Back.");
+                    if (!EditablePetStatus(existingStatus)) return BadRequest("PET requests can be edited only while Draft, Pending Review, or Sent Back.");
                 }
                 if (value.SpendItems != null && value.SpendItems.Count > 0)
                 {
@@ -1074,7 +1094,7 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                 }
                 VendorMaintenance.EnsureVendors(value.VendorName);
                 VendorMaintenance.EnsureVendors(value.SpendItems, item => item.Vendor);
-                AmountValidation.ValidatePetRequestAmount(value.ProjectId, value.PetId, value.RequestedAmount);
+                if (!value.SaveAsDraft) AmountValidation.ValidatePetRequestAmount(value.ProjectId, value.PetId, value.RequestedAmount);
                 var isSentBack = false;
                 if (value.PetId.HasValue)
                 {
@@ -1082,12 +1102,13 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                     isSentBack = sentBack != null;
                     if (isSentBack && string.IsNullOrWhiteSpace(value.Comments)) return BadRequest("Requester comments / amendment notes are required before resubmitting.");
                 }
+                if (value.SaveAsDraft && isSentBack) return BadRequest("A sent-back PET must be resubmitted through the approval workflow.");
                 var saved = SavePetRow(value, isSentBack).FirstOrDefault();
                 var petId = value.PetId ?? Convert.ToInt32(saved["PetId"]);
-                PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, value.ReviewRequired, value.SkipApproval, User.Identity.Name);
+                if (!value.SaveAsDraft) PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, value.ReviewRequired, value.SkipApproval, User.Identity.Name);
                 if (value.SpendItems != null && value.SpendItems.Count > 0) SyncPetSpendItems(petId, value.SpendItems, User.Identity.Name);
                 var workflow = Db.Query("SELECT Status,ReviewRequired,SkipApproval FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
-                if (workflow != null && !Convert.ToBoolean(workflow["ReviewRequired"] ?? true) && Convert.ToBoolean(workflow["SkipApproval"] ?? false) &&
+                if (!value.SaveAsDraft && workflow != null && !Convert.ToBoolean(workflow["ReviewRequired"] ?? true) && Convert.ToBoolean(workflow["SkipApproval"] ?? false) &&
                     string.Equals(Convert.ToString(workflow["Status"]), "Pending Approval", StringComparison.OrdinalIgnoreCase))
                     AutoApprovePet(petId, User.Identity.Name);
                 var currentPet = Db.Query("SELECT * FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
@@ -1185,14 +1206,14 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
 
         private List<Dictionary<string, object>> SavePetRow(PetRequest value, bool isSentBack)
         {
-            var sql = isSentBack ? "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,@Comments,@ReviewRequired,@SkipApproval" : "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,NULL,@ReviewRequired,@SkipApproval";
+            var sql = isSentBack ? "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,@Comments,@ReviewRequired,@SkipApproval,@SaveAsDraft" : "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,NULL,@ReviewRequired,@SkipApproval,@SaveAsDraft";
             var parameters = isSentBack
-                ? new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@Comments", value.Comments), P("@ReviewRequired", value.ReviewRequired), P("@SkipApproval", value.SkipApproval) }
-                : new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@ReviewRequired", value.ReviewRequired), P("@SkipApproval", value.SkipApproval) };
+                ? new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@Comments", value.Comments), P("@ReviewRequired", value.ReviewRequired), P("@SkipApproval", value.SkipApproval), P("@SaveAsDraft", value.SaveAsDraft) }
+                : new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@ReviewRequired", value.ReviewRequired), P("@SkipApproval", value.SkipApproval), P("@SaveAsDraft", value.SaveAsDraft) };
             try { return Db.Query(sql, parameters); }
             catch (SqlException ex)
             {
-                if (!ProcedureParameterError(ex) || value.SkipApproval == true) throw;
+                if (!ProcedureParameterError(ex) || value.SkipApproval == true || value.SaveAsDraft) throw;
                 sql = isSentBack ? "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName,@Comments" : "EXEC dbo.sp_SavePet @PetId,@ProjectId,@Code,@Amount,@Currency,@User,@VendorName";
                 parameters = isSentBack
                     ? new[] { P("@PetId", value.PetId), P("@ProjectId", value.ProjectId), P("@Code", value.Code), P("@Amount", value.RequestedAmount), P("@Currency", value.Currency), P("@User", User.Identity.Name), P("@VendorName", value.VendorName), P("@Comments", value.Comments) }
@@ -1267,7 +1288,7 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
 
         private static bool EditablePetStatus(string status)
         {
-            return string.Equals(status, "Pending Review", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Sent Back", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(status, "Draft", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Pending Review", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Sent Back", StringComparison.OrdinalIgnoreCase);
         }
 
         private static void EnsureSpendLineIds(IEnumerable<SpendItemRequest> items)
@@ -1362,9 +1383,12 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
             try
             {
                 if (value == null) return BadRequest("Budget Line details are required.");
+                if (value.SaveAsDraft && value.BudgetLineId.HasValue &&
+                    !Db.Query("SELECT BudgetLineId FROM dbo.BudgetLines WHERE BudgetLineId=@Id AND Status='Draft'", P("@Id", value.BudgetLineId)).Any())
+                    return BadRequest("Only a new or existing draft Budget Line can be saved as draft.");
                 var projectType = Db.Query("SELECT p.ProjectType FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId WHERE pet.PetId=@PetId", P("@PetId", value.PetId)).FirstOrDefault();
                 if (projectType != null && OpexContract.IsProjectType(Convert.ToString(projectType["ProjectType"]))) return BadRequest("OPEX Contracts do not use Budget Lines. Add invoices directly to the contract.");
-                if (!value.BudgetLineId.HasValue)
+                if (!value.BudgetLineId.HasValue && !value.SaveAsDraft)
                 {
                     var approvedPet = Db.Query("SELECT PetId FROM dbo.PETRequests WHERE PetId=@PetId AND Status='Approved'", P("@PetId", value.PetId)).FirstOrDefault();
                     if (approvedPet == null) return BadRequest("Budget Lines can be added only after the selected PET is approved.");
@@ -1386,11 +1410,16 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                 {
                     ValidateBudgetLineSourceSpendItems(value.PetId, sourceSpendItemIds);
                 }
-                value.Vendor = NormalizeEditableVendor(value.Vendor);
+                value.Currency = string.IsNullOrWhiteSpace(value.Currency) ? "AED" : value.Currency.Trim().ToUpperInvariant();
+                value.Vendor = value.SaveAsDraft ? (value.Vendor ?? "").Trim() : NormalizeEditableVendor(value.Vendor);
                 value.GlNumber = string.IsNullOrWhiteSpace(value.GlNumber) || string.Equals(value.GlNumber.Trim(), "__NO_GL__", StringComparison.OrdinalIgnoreCase) ? null : value.GlNumber.Trim();
-                ValidateBudgetLineVendorSelection(value.PetId, sourceSpendItemIds, value.Vendor);
-                VendorMaintenance.EnsureVendors(value.Vendor);
-                AmountValidation.ValidateBudgetLineAmount(value.PetId, value.BudgetLineId, value.Cost, sourceSpendItemIds, value.GlNumber);
+                if (!value.SaveAsDraft)
+                {
+                    ValidateBudgetLineVendorSelection(value.PetId, sourceSpendItemIds, value.Vendor);
+                    VendorMaintenance.EnsureVendors(value.Vendor);
+                    AmountValidation.ValidateBudgetLineAmount(value.PetId, value.BudgetLineId, value.Cost, sourceSpendItemIds, value.GlNumber);
+                }
+                else if (value.Cost < 0) return BadRequest("Budget Line amount cannot be negative.");
                 var saved = SaveBudgetLineRow(value, lpoStatus);
                 var budgetLineId = value.BudgetLineId ?? Convert.ToInt32(saved["BudgetLineId"]);
                 if (value.SourceSpendItemIds != null) SyncBudgetLineSourceSpendItems(budgetLineId, sourceSpendItemIds);
@@ -1407,11 +1436,11 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
         {
             try
             {
-                return Db.Query("EXEC dbo.sp_SaveBudgetLine @Id,@Pet,@Vendor,@Justification,@Cost,@Currency,@Gl,@PetRef,@CamId,@CamStatus,@CamComments,@LpoRequest,@LpoStatus,@LpoComments,@User,@CamCreatedDate,@CamApprovedDate,@LpoIssueDate", P("@Id", value.BudgetLineId), P("@Pet", value.PetId), P("@Vendor", value.Vendor), P("@Justification", value.Justification), P("@Cost", value.Cost), P("@Currency", value.Currency), P("@Gl", value.GlNumber), P("@PetRef", value.PetReference), P("@CamId", value.CamId), P("@CamStatus", value.CamStatus), P("@CamComments", value.CamComments), P("@LpoRequest", value.LpoRequest), P("@LpoStatus", lpoStatus), P("@LpoComments", value.LpoComments), P("@User", User.Identity.Name), P("@CamCreatedDate", value.CamCreatedDate), P("@CamApprovedDate", value.CamApprovedDate), P("@LpoIssueDate", value.LpoIssueDate)).FirstOrDefault();
+                return Db.Query("EXEC dbo.sp_SaveBudgetLine @Id,@Pet,@Vendor,@Justification,@Cost,@Currency,@Gl,@PetRef,@CamId,@CamStatus,@CamComments,@LpoRequest,@LpoStatus,@LpoComments,@User,@CamCreatedDate,@CamApprovedDate,@LpoIssueDate,@SaveAsDraft", P("@Id", value.BudgetLineId), P("@Pet", value.PetId), P("@Vendor", value.Vendor ?? ""), P("@Justification", value.Justification), P("@Cost", value.Cost), P("@Currency", value.Currency), P("@Gl", value.GlNumber), P("@PetRef", value.PetReference), P("@CamId", value.CamId), P("@CamStatus", value.CamStatus), P("@CamComments", value.CamComments), P("@LpoRequest", value.LpoRequest), P("@LpoStatus", lpoStatus), P("@LpoComments", value.LpoComments), P("@User", User.Identity.Name), P("@CamCreatedDate", value.CamCreatedDate), P("@CamApprovedDate", value.CamApprovedDate), P("@LpoIssueDate", value.LpoIssueDate), P("@SaveAsDraft", value.SaveAsDraft)).FirstOrDefault();
             }
             catch (SqlException ex)
             {
-                if (!ProcedureParameterError(ex)) throw;
+                if (!ProcedureParameterError(ex) || value.SaveAsDraft) throw;
                 return Db.Query("EXEC dbo.sp_SaveBudgetLine @Id,@Pet,@Vendor,@Justification,@Cost,@Currency,@Gl,@PetRef,@CamId,@CamStatus,@CamComments,@LpoRequest,@LpoStatus,@LpoComments,@User", P("@Id", value.BudgetLineId), P("@Pet", value.PetId), P("@Vendor", value.Vendor), P("@Justification", value.Justification), P("@Cost", value.Cost), P("@Currency", value.Currency), P("@Gl", value.GlNumber), P("@PetRef", value.PetReference), P("@CamId", value.CamId), P("@CamStatus", value.CamStatus), P("@CamComments", value.CamComments), P("@LpoRequest", value.LpoRequest), P("@LpoStatus", lpoStatus), P("@LpoComments", value.LpoComments), P("@User", User.Identity.Name)).FirstOrDefault();
             }
         }
@@ -1464,8 +1493,10 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
             {
                 if (value == null) throw new ArgumentException("Invoice details are required.");
                 var project = value.ProjectId.HasValue
-                    ? Db.Query("SELECT ProjectId,ProjectType,RequestorEmail,ContractBudget FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId)).FirstOrDefault()
-                    : Db.Query(@"SELECT p.ProjectId,p.ProjectType,p.RequestorEmail,CAST(NULL AS decimal(19,2)) ContractBudget FROM dbo.BudgetLines bl JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId WHERE bl.BudgetLineId=@BudgetLineId", P("@BudgetLineId", value.BudgetLineId)).FirstOrDefault();
+                    ? Db.Query("SELECT ProjectId,ProjectType,RequestorEmail,ContractBudget,Status ProjectStatus,CAST(NULL AS nvarchar(50)) BudgetLineStatus FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId)).FirstOrDefault()
+                    : Db.Query(@"SELECT p.ProjectId,p.ProjectType,p.RequestorEmail,CAST(NULL AS decimal(19,2)) ContractBudget,p.Status ProjectStatus,bl.Status BudgetLineStatus
+                        FROM dbo.BudgetLines bl JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId
+                        WHERE bl.BudgetLineId=@BudgetLineId", P("@BudgetLineId", value.BudgetLineId)).FirstOrDefault();
                 if (project == null) throw new ArgumentException(value.ProjectId.HasValue ? "OPEX Contract was not found." : "Budget line was not found.");
                 var isOpexContract = OpexContract.IsProjectType(Convert.ToString(project["ProjectType"]));
                 var previousInvoice = value.InvoiceId.HasValue
@@ -1479,27 +1510,44 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
                 if (value.Department.Length > 200) throw new ArgumentException("Department cannot exceed 200 characters.");
                 var status = (value.InvoiceStatus ?? "").Trim();
                 var previousStatus = previousInvoice == null ? "" : Convert.ToString(previousInvoice["InvoiceStatus"]);
+                if (value.SaveAsDraft && value.InvoiceId.HasValue && !string.Equals(previousStatus, "Draft", StringComparison.OrdinalIgnoreCase))
+                    return BadRequest("Only a new or existing draft invoice can be saved as draft.");
+                if (value.SaveAsDraft)
+                {
+                    if (string.IsNullOrWhiteSpace(value.InvoiceNumber)) return BadRequest("Invoice number is required to identify the draft.");
+                    if (string.IsNullOrWhiteSpace(value.VendorName)) return BadRequest("Vendor is required to identify the draft.");
+                    if (value.InvoiceAmount < 0) return BadRequest("Invoice amount cannot be negative.");
+                    status = "Draft";
+                }
+                else if (string.Equals(status, "Draft", StringComparison.OrdinalIgnoreCase))
+                    status = isOpexContract ? "In Progress" : "Raised";
                 if (status == "Resubmitted" && !string.Equals(previousStatus, "Rejected", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Only a rejected invoice can be resubmitted.");
                 if (string.Equals(previousStatus, "Rejected", StringComparison.OrdinalIgnoreCase) && status != "Rejected" && status != "Resubmitted") throw new ArgumentException("A rejected invoice must be resubmitted before it can move to another status.");
                 if (isOpexContract)
                 {
                     if (!value.ProjectId.HasValue || value.BudgetLineId.HasValue) throw new ArgumentException("OPEX Contract invoices must be linked directly to the contract.");
                     if (!User.IsInRole("Master") && !string.Equals(Convert.ToString(project["RequestorEmail"]), User.Identity.Name, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("You are not allowed to add invoices to this OPEX Contract.");
+                    if (string.Equals(Convert.ToString(project["ProjectStatus"]), "Draft", StringComparison.OrdinalIgnoreCase) && !value.SaveAsDraft) throw new ArgumentException("Complete the OPEX Contract before submitting an invoice.");
                     if (string.IsNullOrWhiteSpace(value.InvoiceNumber)) throw new ArgumentException("Invoice number is required.");
                     if (string.IsNullOrWhiteSpace(value.VendorName)) throw new ArgumentException("Vendor is required.");
-                    if (value.InvoiceAmount <= 0) throw new ArgumentException("Invoice amount must be greater than zero.");
-                    if (status != "In Progress" && status != "Rejected" && status != "Resubmitted" && status != "Paid") throw new ArgumentException("OPEX Contract invoice status must be In Progress, Rejected, Resubmitted, or Paid.");
-                    if (value.InvoiceStatus == "Paid" && !value.PaymentDate.HasValue) throw new ArgumentException("Payment date is required for a Paid invoice.");
-                    if (value.InvoiceStatus == "In Progress") value.PaymentDate = null;
-                    var total = Db.Query("SELECT ISNULL(SUM(InvoiceAmount),0) Total FROM dbo.Invoices WHERE ProjectId=@ProjectId AND InvoiceStatus<>'Rejected' AND (@InvoiceId IS NULL OR InvoiceId<>@InvoiceId)", P("@ProjectId", value.ProjectId), P("@InvoiceId", value.InvoiceId)).FirstOrDefault();
-                    var contractBudget = project["ContractBudget"] == null || project["ContractBudget"] == DBNull.Value ? 0 : Convert.ToDecimal(project["ContractBudget"]);
-                    if (Convert.ToDecimal(total["Total"]) + value.InvoiceAmount > contractBudget) throw new ArgumentException("Invoice total cannot exceed the OPEX Contract budget.");
+                    if (!value.SaveAsDraft && value.InvoiceAmount <= 0) throw new ArgumentException("Invoice amount must be greater than zero.");
+                    if (status != "Draft" && status != "In Progress" && status != "Rejected" && status != "Resubmitted" && status != "Paid") throw new ArgumentException("OPEX Contract invoice status must be Draft, In Progress, Rejected, Resubmitted, or Paid.");
+                    if (status == "Paid" && !value.PaymentDate.HasValue) throw new ArgumentException("Payment date is required for a Paid invoice.");
+                    if (status == "Draft" || status == "In Progress") value.PaymentDate = null;
+                    if (!value.SaveAsDraft)
+                    {
+                        var total = Db.Query("SELECT ISNULL(SUM(InvoiceAmount),0) Total FROM dbo.Invoices WHERE ProjectId=@ProjectId AND InvoiceStatus NOT IN ('Rejected','Draft') AND (@InvoiceId IS NULL OR InvoiceId<>@InvoiceId)", P("@ProjectId", value.ProjectId), P("@InvoiceId", value.InvoiceId)).FirstOrDefault();
+                        var contractBudget = project["ContractBudget"] == null || project["ContractBudget"] == DBNull.Value ? 0 : Convert.ToDecimal(project["ContractBudget"]);
+                        if (Convert.ToDecimal(total["Total"]) + value.InvoiceAmount > contractBudget) throw new ArgumentException("Invoice total cannot exceed the OPEX Contract budget.");
+                    }
                 }
                 else
                 {
                     if (value.ProjectId.HasValue || !value.BudgetLineId.HasValue) throw new ArgumentException("Regular Project invoices must be linked to a Budget Line.");
-                    if (status != "Raised" && status != "Received" && status != "Outstanding" && status != "Rejected" && status != "Resubmitted" && status != "Settled" && status != "Paid") throw new ArgumentException("Select a valid invoice status.");
-                    AmountValidation.ValidateInvoiceAmount(value.BudgetLineId.Value, value.InvoiceId, value.InvoiceAmount);
+                    if (string.Equals(Convert.ToString(project["BudgetLineStatus"]), "Draft", StringComparison.OrdinalIgnoreCase) && !value.SaveAsDraft) throw new ArgumentException("Complete the Budget Line before submitting an invoice.");
+                    if (status != "Draft" && status != "Raised" && status != "Received" && status != "Outstanding" && status != "Rejected" && status != "Resubmitted" && status != "Settled" && status != "Paid") throw new ArgumentException("Select a valid invoice status.");
+                    if (!value.SaveAsDraft) AmountValidation.ValidateInvoiceAmount(value.BudgetLineId.Value, value.InvoiceId, value.InvoiceAmount);
+                    else if (value.InvoiceAmount < 0) throw new ArgumentException("Invoice amount cannot be negative.");
                 }
                 var saved = Db.Query("EXEC dbo.sp_SaveInvoice @Id,@Line,@Vendor,@Justification,@Gl,@Number,@Amount,@Status,@PaymentDate,@User,@Project,@InvoiceDate,@VendorSubmissionDate,@Department", P("@Id", value.InvoiceId), P("@Line", value.BudgetLineId), P("@Vendor", value.VendorName), P("@Justification", value.Justification), P("@Gl", value.GlNumber), P("@Number", value.InvoiceNumber), P("@Amount", value.InvoiceAmount), P("@Status", status), P("@PaymentDate", value.PaymentDate), P("@User", User.Identity.Name), P("@Project", value.ProjectId), P("@InvoiceDate", value.InvoiceDate), P("@VendorSubmissionDate", value.VendorSubmissionDate), P("@Department", value.Department)).FirstOrDefault();
                 var invoiceId = value.InvoiceId ?? Convert.ToInt32(saved["InvoiceId"]);

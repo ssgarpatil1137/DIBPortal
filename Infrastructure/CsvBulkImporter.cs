@@ -199,7 +199,7 @@ namespace DFM.Web.Infrastructure
 
         private static bool EditablePetStatus(string status)
         {
-            return string.Equals(status, "Pending Review", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Sent Back", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(status, "Draft", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Pending Review", StringComparison.OrdinalIgnoreCase) || string.Equals(status, "Sent Back", StringComparison.OrdinalIgnoreCase);
         }
 
         private static void EnsurePetLineIds(IEnumerable<PetUploadRowRequest> rows, bool forceNew)

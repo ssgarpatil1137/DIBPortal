@@ -1589,6 +1589,14 @@
         var status = String(invoice && invoice.invoiceStatus || "").trim().toLowerCase();
         return status !== "settled" && status !== "paid";
       };
+      vm.canSaveCurrentDraft = function () {
+        if (!vm.modal || !vm.form) return false;
+        if (vm.modal.type === "project") return !vm.form.projectId || !!vm.form.isDraft;
+        if (vm.modal.type === "pet") return !vm.petVendorOnly() && (!vm.form.petId || sameStatus(vm.form.status, "Draft"));
+        if (vm.modal.type === "budgetLine") return !vm.form.budgetLineId || sameStatus(vm.form.status, "Draft");
+        if (vm.modal.type === "invoice") return !vm.form.invoiceId || sameStatus(vm.form.invoiceStatus, "Draft");
+        return false;
+      };
       vm.deleteInvoice = function (invoice) {
         if (!vm.canDeleteInvoice(invoice)) { noticeError("Settled or Paid invoices cannot be deleted."); return; }
         if (!window.confirm("Delete Invoice " + (invoice.invoiceNumber || invoice.invoiceId) + "? This cannot be undone.")) return;
@@ -1869,7 +1877,7 @@
         return { projectsRegistered: 0, activeProjects: 0, petsApproved: 0, petsOnTrack: 0, petsRejected: 0, invoicesRaised: 0, invoicesOutstanding: 0, invoicesSettled: 0, capexBudget: 0, capexUtilized: 0, opexBudget: 0, opexUtilized: 0 };
       }
       function projectIsActive(project) {
-        return project && ["PET Rejected", "Rejected", "Cancelled", "Closed"].indexOf(String(project.status || "")) < 0;
+        return project && ["Draft", "PET Rejected", "Rejected", "Cancelled", "Closed"].indexOf(String(project.status || "")) < 0;
       }
       function addProjectReportMetrics(metrics, project) {
         var pets = (project && project.petsLoaded && project.pets) || [];
@@ -2770,6 +2778,7 @@
       }
       function projectHasStatus(project, pets, status) {
         if (!status) return true;
+        if (sameStatus(status, "Draft") && sameStatus(project && project.status, "Draft")) return true;
         if (sameStatus(status, "Active")) return projectIsActive(project);
         if (sameStatus(status, "Registered")) return sameStatus(project && project.status, status);
         if ((pets || []).some(function (pet) { return sameStatus(pet.status, status); })) return true;
@@ -3174,6 +3183,7 @@
           },
         );
         vm.form.isOpexContract = isOpexContract;
+        vm.form.isDraft = !!(project && sameStatus(project.status, "Draft"));
         if (isOpexContract) {
           vm.form.budgetType = "OPEX";
           vm.form.platformId = vm.form.platformId == null || vm.form.platformId === "" ? null : Number(vm.form.platformId);
@@ -3411,8 +3421,8 @@
       function openPetModal(project, pet) {
         vm.selectedProject = project;
         vm.selectedPet = pet;
-        if (pet && !sameStatus(pet.status || pet.Status, "Pending Review") && !sameStatus(pet.status || pet.Status, "Sent Back")) {
-          noticeError("PET requests can be edited only while Pending Review or Sent Back.");
+        if (pet && !sameStatus(pet.status || pet.Status, "Draft") && !sameStatus(pet.status || pet.Status, "Pending Review") && !sameStatus(pet.status || pet.Status, "Sent Back")) {
+          noticeError("PET requests can be edited only while Draft, Pending Review, or Sent Back.");
           return;
         }
         vm.uploadFile = null;
@@ -3459,7 +3469,7 @@
         vm.selectedPet = pet;
         vm.selectedProject = vm.projects.filter(function (project) { return project.pets.indexOf(pet) >= 0; })[0];
         vm.selectedPet.spendItems = vm.selectedPet.spendItems || [];
-        vm.spendEditable = vm.can("request") && (pet.status === "Pending Review" || pet.status === "Sent Back");
+        vm.spendEditable = vm.can("request") && (pet.status === "Draft" || pet.status === "Pending Review" || pet.status === "Sent Back");
         vm.spendFormVisible = false;
         vm.form = { petId: pet.petId, serialNo: "", lineDate: null, lineId: "", department: "", head: petProjectExpenseHead(vm.selectedProject), units: 1, currency: "AED", foreignAmount: 0, exchangeRate: 1, aedAmount: 0, contingencyPercent: 0 };
         vm.modal = { type: "spend", kicker: "PET COST DETAIL", title: "PET line items · " + pet.code, submit: "Save PET line item" };
@@ -3605,6 +3615,7 @@
             camStatus: "Raised to Vendor",
           },
         );
+        vm.form.status = vm.form.status || vm.form.Status;
         vm.form.petId = vm.form.petId || pet.petId;
         vm.selectedPet = projectPetById(vm.selectedProject, vm.form.petId) || pet;
         vm.form.petReference = vm.form.petReference || vm.selectedPet.code;
@@ -4378,8 +4389,9 @@
         if (typeof response.data === "string") return /<html|<!doctype/i.test(response.data) ? fallback : response.data;
         return response.data.message || response.data.Message || fallback;
       }
-      vm.saveModal = function () {
+      vm.saveModal = function (saveAsDraft) {
         var type = vm.modal.type;
+        saveAsDraft = !!saveAsDraft;
         if (type === "opexBudget") { saveOpexContractBudget(); return; }
         if (type === "profile") { saveDelegation(); return; }
         if (type === "user") { vm.saveManagedUser(); return; }
@@ -4396,9 +4408,9 @@
           return;
         }
         if (type === "project" && !validateProjectRegistration(true)) return;
-        if (type === "project" && !vm.form.isEdit && !vm.form.isOpexContract && !vm.projectSizingComplete()) { noticeError("Project sizing is required."); return; }
-        if (type === "project" && vm.form.isOpexContract && !vm.form.isEdit && !vm.form.platformId) { noticeError("Platform is required."); return; }
-        if (type === "project" && vm.form.isOpexContract && !vm.form.isEdit && (!vm.form.vendorId || !vm.form.contractNumber || !vm.form.contractStartDate || !vm.form.contractEndDate || vm.form.contractBudget == null)) { noticeError("Vendor, contract number, dates and budget are required."); return; }
+        if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && !vm.form.isOpexContract && !vm.projectSizingComplete()) { noticeError("Project sizing is required."); return; }
+        if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && !vm.form.platformId) { noticeError("Platform is required."); return; }
+        if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && (!vm.form.vendorId || !vm.form.contractNumber || !vm.form.contractStartDate || !vm.form.contractEndDate || vm.form.contractBudget == null || !vm.form.budgetSourceId)) { noticeError("OPEX budget source, vendor, contract number, dates and budget are required."); return; }
         if (type === "project" && !vm.demo) {
           // Registration is one-time (no projectId -> insert); every save after that is an
           // update against the same projectId, so a project can be edited any number of times.
@@ -4406,6 +4418,7 @@
           var payload = {
             projectId: vm.form.projectId || null,
             isJira: !!vm.form.isJira,
+            saveAsDraft: saveAsDraft,
             jiraKey: vm.form.isJira ? vm.form.jiraKey : null,
             projectName: vm.form.projectName,
             projectType: vm.form.projectType,
@@ -4432,7 +4445,7 @@
             contractStatus: vm.form.isOpexContract ? (vm.form.contractStatus || "Open") : null,
           };
           $http.post("api/portfolio/projects", payload).then(function (response) {
-            notice(payload.isOpexContract ? (payload.projectId ? "OPEX Contract updated" : "OPEX Contract registered") : payload.projectId ? "Project updated" : "Project registered");
+            notice(saveAsDraft ? "Draft saved" : payload.isOpexContract ? (payload.projectId ? "OPEX Contract updated" : "OPEX Contract registered") : payload.projectId ? "Project updated" : "Project registered");
             var responseProject = response && response.data || {};
             var savedProject = normalizeProjectSizing(angular.extend({}, vm.form, responseProject, payload));
             if (savedProject) savedProject.projectId = savedProject.projectId || responseProject.projectId || responseProject.ProjectId || vm.form.projectId;
@@ -4466,18 +4479,22 @@
             vm.form.jiraKey = vm.form.isJira ? vm.form.jiraKey : null;
             vm.form.requestorEmail = vm.session.email;
             vm.form.requestorName = vm.session.displayName;
-            vm.form.status = "Active";
+            vm.form.status = saveAsDraft ? "Draft" : vm.form.isDraft ? (vm.form.isOpexContract ? "Registered" : "Active") : "Active";
             vm.form.createdUtc = new Date();
             vm.form.pets = [];
             vm.form.petsLoaded = true;
             vm.form.budgetSource = budget ? budget.externalId : "Not required";
             vm.form.availableBudget = budget ? budget.availableBudget : 0;
             vm.projects.unshift(vm.form);
-            vm.metrics.projectsRegistered++;
+            if (!saveAsDraft) vm.metrics.projectsRegistered++;
           }
+          if (existing && saveAsDraft) vm.form.status = "Draft";
+          else if (existing && vm.form.isDraft) vm.form.status = vm.form.isOpexContract ? "Registered" : "Active";
+          if (existing) existing.status = vm.form.status;
+          vm.form.isDraft = saveAsDraft;
           prepareProjects();
           vm.updateView();
-          notice("Project saved");
+          notice(saveAsDraft ? "Draft saved" : "Project saved");
         }
         if (type === "pet" && !vm.demo) {
           if (vm.petVendorOnly()) {
@@ -4506,17 +4523,18 @@
             });
             return;
           }
-          if (vm.form.status === "Sent Back" && !String(vm.form.comments || "").trim()) { noticeError("Requester comments / amendment notes are required before resubmitting."); return; }
-          if (!vm.selectedPet && !(vm.uploadPreview || []).length) { noticeError("Upload Excel rows or add a PET row before saving."); return; }
+          if (!saveAsDraft && vm.form.status === "Sent Back" && !String(vm.form.comments || "").trim()) { noticeError("Requester comments / amendment notes are required before resubmitting."); return; }
+          if (!saveAsDraft && !vm.selectedPet && !(vm.uploadPreview || []).length) { noticeError("Upload Excel rows or add a PET row before saving."); return; }
           if ((vm.uploadPreview || []).length && !validatePetUploadRows()) return;
           if ((vm.uploadPreview || []).length) vm.form.requestedAmount = vm.petUploadTotal;
-          if (vm.form.reviewRequired && !vm.form.reviewerEmail) { noticeError("Select a reviewer."); return; }
-          if (vm.form.approvalRequired && !vm.form.approverEmail) { noticeError("Select an approver."); return; }
-          if (!validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
+          if (!saveAsDraft && vm.form.reviewRequired && !vm.form.reviewerEmail) { noticeError("Select a reviewer."); return; }
+          if (!saveAsDraft && vm.form.approvalRequired && !vm.form.approverEmail) { noticeError("Select an approver."); return; }
+          if (!saveAsDraft && !validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
           var supportingDocument = vm.uploadFile;
           var petPayload = {
             petId: vm.form.petId || null,
             projectId: vm.selectedProject.projectId,
+            saveAsDraft: saveAsDraft,
             code: vm.form.code,
             requestedAmount: (vm.uploadPreview || []).length ? vm.petUploadTotal : parseNumericInput(vm.form.requestedAmount),
             currency: vm.form.currency,
@@ -4530,12 +4548,12 @@
             budgetSourceId: vm.form.budgetSourceId || vm.selectedProject.budgetSourceId,
           };
           if ((vm.uploadPreview || []).length) petPayload.spendItems = petLinePayloads(vm.form.petId || 0);
-          if (!validatePetBudgetSelection()) return;
+          if (!saveAsDraft && !validatePetBudgetSelection()) return;
           $http.post("api/portfolio/pets", petPayload).then(function (response) {
             applyProjectBudgetSelection(vm.selectedProject);
             var savedPetId = petPayload.petId || response.data && (response.data.petId || response.data.PetId);
             uploadAttachment("PET", savedPetId, supportingDocument).then(function () {
-              notice(vm.isOpexContract(vm.selectedProject) ? "PET saved and approved (OPEX Contract - no review or approval required)" :
+              notice(saveAsDraft ? "PET draft saved" : vm.isOpexContract(vm.selectedProject) ? "PET saved and approved (OPEX Contract - no review or approval required)" :
                 petPayload.skipApproval && !petPayload.reviewRequired ? "PET approved on save (reviewer and approver skipped)" :
                 petPayload.skipApproval ? "PET submitted for review; reviewer approval will finalize it" :
                 vm.form.status === "Sent Back" ? "PET resubmitted for approval" : petPayload.petId ? "PET updated" :
@@ -4563,18 +4581,19 @@
             vm.close();
             return;
           }
-          if (vm.form.status === "Sent Back" && !String(vm.form.comments || "").trim()) { noticeError("Requester comments / amendment notes are required before resubmitting."); return; }
+          if (!saveAsDraft && vm.form.status === "Sent Back" && !String(vm.form.comments || "").trim()) { noticeError("Requester comments / amendment notes are required before resubmitting."); return; }
           if ((vm.uploadPreview || []).length && !validatePetUploadRows()) return;
           if ((vm.uploadPreview || []).length) vm.form.requestedAmount = vm.petUploadTotal;
           else vm.form.requestedAmount = parseNumericInput(vm.form.requestedAmount);
-          if (!validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
+          if (!saveAsDraft && !validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
           var wasSentBack = vm.selectedPet && vm.selectedPet.status === "Sent Back";
+          if (saveAsDraft && wasSentBack) { noticeError("A sent-back PET must be resubmitted through the approval workflow."); return; }
           var demoPetId = vm.form.petId || Date.now();
           vm.form.spendItems = (vm.uploadPreview || []).length ? petLinePayloads(demoPetId) : (vm.form.spendItems || []);
           if (vm.selectedPet) angular.extend(vm.selectedPet, vm.form);
           else {
             vm.form.petId = demoPetId;
-            vm.form.status = vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
+            vm.form.status = saveAsDraft ? "Draft" : vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
             vm.form.createdUtc = new Date();
             vm.form.spendItems = vm.form.spendItems || [];
             vm.form.budgetLines = [];
@@ -4582,10 +4601,10 @@
             vm.metrics.petsOnTrack++;
           }
           if (wasSentBack) vm.selectedPet.status = vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
-          vm.selectedProject.status = wasSentBack ? vm.selectedPet.status : vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
+          if (!saveAsDraft) vm.selectedProject.status = wasSentBack ? vm.selectedPet.status : vm.form.reviewRequired ? "Pending Review" : !vm.form.approvalRequired ? "Approved" : "Pending Approval";
           prepareProjects();
           vm.updateView();
-          notice(!vm.form.approvalRequired && !vm.form.reviewRequired ? "PET approved on save (reviewer and approver skipped)" :
+          notice(saveAsDraft ? "PET draft saved" : !vm.form.approvalRequired && !vm.form.reviewRequired ? "PET approved on save (reviewer and approver skipped)" :
             !vm.form.approvalRequired ? "PET submitted for review; reviewer approval will finalize it" :
             wasSentBack ? "PET resubmitted for approval" : vm.selectedPet ? "PET updated" :
             vm.form.reviewRequired ? "PET submitted to the Accountable Executive Lead" : "PET sent directly to the Accountable Executive");
@@ -4709,15 +4728,17 @@
         if (type === "budgetLine" && !vm.demo) {
           vm.onBudgetLinePetChange(true);
           if (!vm.selectedPet) { noticeError("Select a PET reference before saving the budget line."); return; }
-          if (!validateBudgetLineVendorSelection()) return;
-          if (!validateBudgetLineAmount()) return;
+          if (!saveAsDraft && !validateBudgetLineVendorSelection()) return;
+          if (!saveAsDraft && !validateBudgetLineAmount()) return;
+          if (saveAsDraft && parseNumericInput(vm.form.cost) < 0) { noticeError("Budget Line amount cannot be negative."); return; }
           var budgetLinePayload = angular.extend({}, vm.form, { petId: vm.selectedPet.petId, petReference: vm.form.petReference || vm.selectedPet.code, sourceSpendItemIds: collectSelectedBudgetLineSpendItemIds() });
+          budgetLinePayload.saveAsDraft = saveAsDraft;
           var budgetLineProjectId = vm.selectedProject && vm.selectedProject.projectId;
           $http.post("api/portfolio/budget-lines", budgetLinePayload).then(function (response) {
             var saved = response.data || {};
             var budgetLineId = budgetLinePayload.budgetLineId || saved.budgetLineId || saved.BudgetLineId;
             uploadBudgetLineDocuments(budgetLineId).then(function () {
-              notice("Budget line saved");
+              notice(saveAsDraft ? "Budget line draft saved" : "Budget line saved");
               vm.close();
               loadDashboard().then(function () { return loadGlFunds(false); }).then(function () { if (budgetLineProjectId) refreshProjectPets(budgetLineProjectId, true); });
             }, function (uploadResponse) {
@@ -4731,10 +4752,12 @@
         if (type === "budgetLine") {
           vm.onBudgetLinePetChange(true);
           if (!vm.selectedPet) { noticeError("Select a PET reference before saving the budget line."); return; }
-          if (!validateBudgetLineVendorSelection()) return;
-          if (!validateBudgetLineAmount()) return;
+          if (!saveAsDraft && !validateBudgetLineVendorSelection()) return;
+          if (!saveAsDraft && !validateBudgetLineAmount()) return;
+          if (saveAsDraft && parseNumericInput(vm.form.cost) < 0) { noticeError("Budget Line amount cannot be negative."); return; }
           vm.form.petReference = vm.form.petReference || vm.selectedPet.code;
           vm.form.sourceSpendItemIds = collectSelectedBudgetLineSpendItemIds();
+          vm.form.status = saveAsDraft ? "Draft" : sameStatus(vm.form.status, "Draft") ? "Active" : vm.form.status || "Active";
           var old =
             vm.form.budgetLineId &&
             vm.selectedPet.budgetLines.filter(function (x) {
@@ -4748,22 +4771,25 @@
           }
           prepareProjects();
           vm.updateView();
-          notice("Budget line saved");
+          notice(saveAsDraft ? "Budget line draft saved" : "Budget line saved");
         }
         if (type === "invoice" && !vm.demo) {
-          if (!validateNumericInput(vm.form && vm.form.invoiceAmount, "Invoice amount", false)) return;
+          if (!saveAsDraft && !validateNumericInput(vm.form && vm.form.invoiceAmount, "Invoice amount", false)) return;
+          if (saveAsDraft && parseNumericInput(vm.form && vm.form.invoiceAmount) < 0) { noticeError("Invoice amount cannot be negative."); return; }
           var directContractInvoice = vm.isOpexContract(vm.selectedProject);
           var invoicePayload = angular.extend({}, vm.form, {
             projectId: directContractInvoice ? vm.selectedProject.projectId : null,
             budgetLineId: directContractInvoice ? null : vm.selectedLine.budgetLineId,
+            saveAsDraft: saveAsDraft,
           });
+          invoicePayload.invoiceStatus = saveAsDraft ? "Draft" : sameStatus(invoicePayload.invoiceStatus, "Draft") ? (directContractInvoice ? "In Progress" : "Raised") : invoicePayload.invoiceStatus;
           invoicePayload.invoiceAmount = parseNumericInput(invoicePayload.invoiceAmount);
           var invoiceProjectId = vm.selectedProject && vm.selectedProject.projectId;
           $http.post("api/portfolio/invoices", invoicePayload).then(function (response) {
             var saved = response.data || {};
             var invoiceId = invoicePayload.invoiceId || saved.invoiceId || saved.InvoiceId;
             uploadInvoiceDocument(invoiceId).then(function () {
-              notice("Invoice saved");
+              notice(saveAsDraft ? "Invoice draft saved" : "Invoice saved");
               vm.close();
               loadDashboard().then(function () { if (invoiceProjectId) refreshProjectPets(invoiceProjectId, true); });
             }, function (uploadResponse) {
@@ -4775,8 +4801,10 @@
           return;
         }
         if (type === "invoice") {
-          if (!validateNumericInput(vm.form && vm.form.invoiceAmount, "Invoice amount", false)) return;
+          if (!saveAsDraft && !validateNumericInput(vm.form && vm.form.invoiceAmount, "Invoice amount", false)) return;
+          if (saveAsDraft && parseNumericInput(vm.form && vm.form.invoiceAmount) < 0) { noticeError("Invoice amount cannot be negative."); return; }
           vm.form.invoiceAmount = parseNumericInput(vm.form.invoiceAmount);
+          vm.form.invoiceStatus = saveAsDraft ? "Draft" : sameStatus(vm.form.invoiceStatus, "Draft") ? (vm.isOpexContract(vm.selectedProject) ? "In Progress" : "Raised") : vm.form.invoiceStatus;
           var invoiceList = vm.selectedLine ? vm.selectedLine.invoices : vm.selectedProject.invoices;
           var oldInvoice =
             vm.form.invoiceId &&
@@ -4787,12 +4815,14 @@
           else {
             vm.form.invoiceId = Date.now();
             invoiceList.push(vm.form);
-            vm.metrics.invoicesRaised++;
-            vm.metrics.invoicesOutstanding++;
+            if (!saveAsDraft) {
+              vm.metrics.invoicesRaised++;
+              vm.metrics.invoicesOutstanding++;
+            }
           }
           prepareProjects();
           vm.updateView();
-          notice("Invoice saved");
+          notice(saveAsDraft ? "Invoice draft saved" : "Invoice saved");
         }
         if (type === "budgetSource") {
           var sourceForm = vm.form || {};

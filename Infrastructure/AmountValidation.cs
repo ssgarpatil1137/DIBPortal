@@ -26,8 +26,9 @@ namespace DFM.Web.Infrastructure
 
         public static void ValidateSpendItemAmount(int petId, int? spendItemId, decimal finalItemAmount)
         {
-            var pet = Db.Query(@"SELECT pet.ProjectId FROM dbo.PETRequests pet WHERE pet.PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
+            var pet = Db.Query(@"SELECT pet.ProjectId,pet.Status FROM dbo.PETRequests pet WHERE pet.PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
             if (pet == null) throw new ArgumentException("PET request was not found.");
+            if (string.Equals(Convert.ToString(pet["Status"]), "Draft", StringComparison.OrdinalIgnoreCase)) return;
 
             var existingSpendTotal = ScalarDecimal("SELECT ISNULL(SUM(FinalAedAmount),0) Amount FROM dbo.SpendItems WHERE PetId=@PetId AND (@SpendItemId IS NULL OR SpendItemId<>@SpendItemId)", P("@PetId", petId), P("@SpendItemId", spendItemId));
             ValidatePetRequestAmount(Convert.ToInt32(pet["ProjectId"]), petId, existingSpendTotal + finalItemAmount);
@@ -73,6 +74,7 @@ namespace DFM.Web.Infrastructure
                 JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId
                 WHERE UPPER(LTRIM(RTRIM(ISNULL(bl.GlNumber,''))))=UPPER(LTRIM(RTRIM(@GlNumber)))
                     AND ISNULL(pet.Status,'') NOT IN ('Rejected','Cancelled')
+                    AND ISNULL(bl.Status,'Active')<>'Draft'
                     AND ISNULL(bl.CamStatus,'') NOT IN ('Rejected','Cancelled')
                     AND (@BudgetLineId IS NULL OR bl.BudgetLineId<>@BudgetLineId)", P("@GlNumber", glNumber), P("@BudgetLineId", budgetLineId));
             var available = ToDecimal(gl["FundAmount"]) - used;
@@ -88,7 +90,7 @@ namespace DFM.Web.Infrastructure
                 if (budgetLine == null) throw new ArgumentException("Budget Line was not found.");
 
                 var budgetLineCost = ToDecimal(budgetLine["Cost"]);
-                var existingInvoiceTotal = ScalarDecimal("SELECT ISNULL(SUM(InvoiceAmount),0) Amount FROM dbo.Invoices WHERE BudgetLineId=@BudgetLineId AND (@InvoiceId IS NULL OR InvoiceId<>@InvoiceId)", P("@BudgetLineId", budgetLineId), P("@InvoiceId", invoiceId));
+                var existingInvoiceTotal = ScalarDecimal("SELECT ISNULL(SUM(InvoiceAmount),0) Amount FROM dbo.Invoices WHERE BudgetLineId=@BudgetLineId AND InvoiceStatus<>'Draft' AND (@InvoiceId IS NULL OR InvoiceId<>@InvoiceId)", P("@BudgetLineId", budgetLineId), P("@InvoiceId", invoiceId));
                 var available = budgetLineCost - existingInvoiceTotal;
                 if (invoiceAmount > available)
                 throw new ArgumentException("Invoice amount exceeds the available Budget Line balance. Available balance: " + Money(Math.Max(available, 0)) + "; entered amount: " + Money(invoiceAmount) + ".");
@@ -112,8 +114,8 @@ namespace DFM.Web.Infrastructure
                 return ScalarDecimal(@"SELECT ISNULL(SUM(b.Cost),0) Amount
                     FROM dbo.BudgetLines b
                     JOIN dbo.BudgetLineSpendItems bsi ON bsi.BudgetLineId=b.BudgetLineId
-                    WHERE b.PetId=@PetId AND bsi.SpendItemId=@SpendItemId AND (@BudgetLineId IS NULL OR b.BudgetLineId<>@BudgetLineId)", P("@PetId", petId), P("@SpendItemId", spendItemId), P("@BudgetLineId", budgetLineId));
-            return ScalarDecimal("SELECT ISNULL(SUM(Cost),0) Amount FROM dbo.BudgetLines WHERE PetId=@PetId AND (@BudgetLineId IS NULL OR BudgetLineId<>@BudgetLineId)", P("@PetId", petId), P("@BudgetLineId", budgetLineId));
+                    WHERE b.PetId=@PetId AND ISNULL(b.Status,'Active')<>'Draft' AND bsi.SpendItemId=@SpendItemId AND (@BudgetLineId IS NULL OR b.BudgetLineId<>@BudgetLineId)", P("@PetId", petId), P("@SpendItemId", spendItemId), P("@BudgetLineId", budgetLineId));
+            return ScalarDecimal("SELECT ISNULL(SUM(Cost),0) Amount FROM dbo.BudgetLines WHERE PetId=@PetId AND ISNULL(Status,'Active')<>'Draft' AND (@BudgetLineId IS NULL OR BudgetLineId<>@BudgetLineId)", P("@PetId", petId), P("@BudgetLineId", budgetLineId));
         }
 
         private static bool BudgetLineSpendItemSelectionAvailable()
