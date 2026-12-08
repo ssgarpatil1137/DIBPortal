@@ -385,7 +385,7 @@
                                 ><button
                                   class="icon-btn"
                                   title="{{pet.status==='Sent Back'?'Amend and resubmit PET':'Edit PET'}}"
-                                  ng-if="vm.can('request')&&(pet.status==='Pending Review'||pet.status==='Sent Back')"
+                                  ng-if="vm.can('request')&&vm.canMaintainPet(pet)"
                                   ng-click="vm.openPet(project,pet)"
                                 >
                                   <i data-lucide="pencil"></i></button
@@ -405,7 +405,7 @@
                                 ><button
                                   class="icon-btn"
                                   title="{{pet.status==='Pending Review'?'Maintain PET line items':'View PET line items'}}"
-                                  ng-if="pet.spendItems.length||(vm.can('request')&&(pet.status==='Pending Review'||pet.status==='Sent Back'))"
+                                  ng-if="pet.spendItems.length||(vm.can('request')&&vm.canMaintainPet(pet))"
                                   ng-click="vm.openSpend(pet)"
                                 >
                                   <i data-lucide="list-plus"></i></button
@@ -426,7 +426,7 @@
                                 ><button
                                   class="icon-btn"
                                   title="Delete PET"
-                                  ng-if="vm.can('request')&&(pet.status==='Pending Review'||pet.status==='Sent Back')"
+                                  ng-if="vm.can('request')&&vm.canMaintainPet(pet)"
                                   ng-click="vm.deletePet(project,pet)"
                                 >
                                   <i data-lucide="trash-2"></i>

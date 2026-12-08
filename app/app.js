@@ -1704,7 +1704,7 @@
         return null;
       };
       vm.canAddBudgetLine = function (pet) { return pet && pet.status === "Approved"; };
-      vm.canMaintainPet = function (pet) { return pet && (pet.status === "Pending Review" || pet.status === "Sent Back"); };
+      vm.canMaintainPet = function (pet) { return pet && (pet.status === "Draft" || pet.status === "Pending Review" || pet.status === "Sent Back"); };
       vm.petForNewBudgetLine = function (project) {
         var pets = project && project.pets || [];
         for (var index = 0; index < pets.length; index++) if (vm.canAddBudgetLine(pets[index])) return pets[index];
