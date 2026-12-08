@@ -3256,26 +3256,80 @@
       function budgetSourceId(value) {
         return value && (value.budgetSourceId || value.BudgetSourceId);
       }
+      function budgetUsageValue(row, key) {
+        if (!row) return null;
+        var upperKey = key.charAt(0).toUpperCase() + key.slice(1);
+        return row[key] != null ? row[key] : row[upperKey];
+      }
       function budgetUsageRowsForSource(budget) {
         var id = String(budgetSourceId(budget) || "");
         if (!id) return [];
-        return (vm.budgetInvoiceUsage || []).filter(function (row) {
+        var sourceRows = (vm.budgetInvoiceUsage || []).filter(function (row) {
           return String(budgetSourceId(row) || "") === id;
-        }).map(function (row) {
-          return angular.extend({}, row, { isNonProject: !row.projectId });
+        });
+        var groups = {};
+        var orderedGroups = [];
+        sourceRows.forEach(function (row) {
+          var detailKey = budgetUsageValue(row, "detailKey");
+          if (!detailKey) return;
+          var group = groups[detailKey];
+          if (!group) {
+            group = {
+              detailKey: detailKey,
+              detailType: budgetUsageValue(row, "detailType"),
+              projectId: budgetUsageValue(row, "projectId"),
+              projectDisplayId: budgetUsageValue(row, "projectDisplayId"),
+              projectName: budgetUsageValue(row, "projectName"),
+              detailReference: budgetUsageValue(row, "detailReference"),
+              budget: Number(budgetUsageValue(row, "detailBudget") || 0),
+              camId: budgetUsageValue(row, "camId"),
+              invoices: []
+            };
+            groups[detailKey] = group;
+            orderedGroups.push(group);
+          }
+          var invoiceId = budgetUsageValue(row, "invoiceId");
+          var invoiceAmount = budgetUsageValue(row, "invoiceAmount");
+          if (invoiceId != null && invoiceAmount != null) {
+            group.invoices.push({
+              invoiceId: invoiceId,
+              invoiceNumber: budgetUsageValue(row, "invoiceNumber"),
+              invoiceStatus: budgetUsageValue(row, "invoiceStatus"),
+              invoiceAmount: Number(invoiceAmount),
+              vendorName: budgetUsageValue(row, "vendorName")
+            });
+          }
+        });
+        return orderedGroups.map(function (group) {
+          group.invoiceTotal = group.invoices.reduce(function (total, invoice) {
+            return total + invoice.invoiceAmount;
+          }, 0);
+          group.pendingAmount = group.budget - group.invoiceTotal;
+          return group;
         });
       }
       function refreshSelectedBudgetUsageRows() {
         vm.selectedBudgetUsageRows = vm.selectedBudgetUsageSource ? budgetUsageRowsForSource(vm.selectedBudgetUsageSource) : [];
         if (vm.selectedBudgetUsageSource) {
-          var cetUtilization = Number(vm.selectedBudgetUsageSource.utilization || 0);
-          var invoiceTotal = vm.selectedBudgetUsageRows.reduce(function (total, row) {
-            return total + Number(row.invoiceAmount || 0);
+          var sourceBudget = Number(budgetUsageValue(vm.selectedBudgetUsageSource, "budget") || 0);
+          var projectCET = (vm.budgetUsage || []).filter(function (row) {
+            return String(budgetSourceId(row) || "") === String(budgetSourceId(vm.selectedBudgetUsageSource) || "");
+          }).reduce(function (total, row) {
+            return total + Number(budgetUsageValue(row, "petAmount") || 0);
           }, 0);
+          var nonProjectCET = (vm.nonProjectBudgetUsage || []).filter(function (row) {
+            return String(budgetSourceId(row) || "") === String(budgetSourceId(vm.selectedBudgetUsageSource) || "");
+          }).reduce(function (total, row) {
+            return total + Number(budgetUsageValue(row, "amountApprovedAed") || 0);
+          }, 0);
+          var sourceCET = budgetUsageValue(vm.selectedBudgetUsageSource, "utilization");
+          var cetUtilization = sourceCET == null ? projectCET + nonProjectCET : Number(sourceCET);
           vm.selectedBudgetUsageSummary = {
-            budget: invoiceTotal,
+            budget: sourceBudget,
             utilization: cetUtilization,
-            availableBudget: cetUtilization - invoiceTotal
+            projectCET: projectCET,
+            nonProjectCET: nonProjectCET,
+            availableBudget: sourceBudget - cetUtilization
           };
         } else {
           vm.selectedBudgetUsageSummary = null;

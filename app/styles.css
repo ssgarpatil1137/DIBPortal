@@ -2401,6 +2401,36 @@ main {
 .source-detail-table td {
   white-space: nowrap;
 }
+.budget-usage-groups {
+  display: grid;
+  gap: 12px;
+}
+.budget-usage-group {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.budget-usage-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  color: #fff;
+  background: #176b8a;
+}
+.budget-usage-group-header strong,
+.budget-usage-group-header small {
+  display: block;
+}
+.budget-usage-group-header small {
+  margin-top: 4px;
+  color: rgba(255,255,255,.82);
+}
+.budget-usage-group .spend-preview {
+  margin: 0;
+  max-height: 220px;
+}
 .currency-register th:nth-child(1),
 .currency-register td:nth-child(1) { width: 110px; }
 .currency-register th:nth-child(2),
