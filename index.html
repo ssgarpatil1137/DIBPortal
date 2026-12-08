@@ -1419,8 +1419,8 @@
                 </div>
               </div>
               <h3 class="form-section-title full">Submission details</h3>
-              <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.reviewRequired" />Review required</label>
-              <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.approvalRequired" />Approval required</label>
+              <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Draft'||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.reviewRequired" />Review required</label>
+              <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Draft'||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.approvalRequired" />Approval required</label>
               <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.reviewRequired">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" required><option value="">Select reviewer</option></select></label>
               <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.approvalRequired">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" required><option value="">Select approver</option></select></label>
               <p class="full form-hint" ng-if="!vm.isOpexContract(vm.selectedProject)&&!vm.form.approvalRequired">Reviewer approval will finalize the PET. If review is also skipped, it will be approved on save.</p>

@@ -3447,7 +3447,7 @@
             var skipApproval = angular.isDefined(vm.form.skipApproval) ? !!vm.form.skipApproval : !!vm.form.SkipApproval;
             vm.form.approvalRequired = !skipApproval;
           }
-          if (vm.form.status === "Sent Back" && angular.isUndefined(vm.form.reviewRequired)) vm.form.reviewRequired = angular.isDefined(vm.form.ReviewRequired) ? !!vm.form.ReviewRequired : !project.skipReview;
+          if ((vm.form.status === "Draft" || vm.form.status === "Sent Back") && angular.isUndefined(vm.form.reviewRequired)) vm.form.reviewRequired = angular.isDefined(vm.form.ReviewRequired) ? !!vm.form.ReviewRequired : !project.skipReview;
           if (vm.form.status === "Sent Back") vm.form.comments = "";
         }
         vm.form.budgetType = vm.form.budgetType || project.budgetType || (vm.isOpexContract(project) ? "OPEX" : "");
