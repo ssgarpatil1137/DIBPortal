@@ -1607,8 +1607,8 @@
               ><div class="full detail-grid" ng-if="vm.selectedPet" style="grid-template-columns:repeat(3,1fr)">
                 <div><small>Selected PET</small><strong>{{vm.selectedPet.code}}</strong></div>
                 <div><small>Status</small><strong>{{vm.selectedPet.status}}</strong></div>
-                <div><small>Approved PET Amount</small><strong>{{vm.money(vm.budgetLineApprovedPetAmount())}}</strong></div>
-                <div><small>Available PET Amount</small><strong>{{vm.money(vm.budgetLineAvailablePetAmount(vm.form.budgetLineId))}}</strong></div>
+                <div><small>Approved PET Amount</small><strong ng-if="vm.budgetLineHasSelectedPetLine()">AED {{vm.amount(vm.budgetLineApprovedPetAmount())}}</strong><strong ng-if="!vm.budgetLineHasSelectedPetLine()">Select a PET line</strong></div>
+                <div><small>Available PET Amount</small><strong ng-if="vm.budgetLineHasSelectedPetLine()">AED {{vm.amount(vm.budgetLineAvailablePetAmount(vm.form.budgetLineId))}}</strong><strong ng-if="!vm.budgetLineHasSelectedPetLine()">Select a PET line</strong></div>
                 <div><small>Reviewer</small><strong>{{vm.selectedPet.reviewerEmail||vm.selectedProject.accountableExecLead}}</strong></div>
                 <div><small>Approver</small><strong>{{vm.selectedPet.approverEmail||vm.selectedProject.accountableExec}}</strong></div>
               </div

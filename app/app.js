@@ -909,7 +909,6 @@
         var selectedIds = normalizeBudgetLineSourceIds(vm.form && (vm.form.sourceSpendItemIds || vm.form.SourceSpendItemIds || vm.form.spendItemIds || vm.form.SpendItemIds || vm.form.sourceSpendItemId || vm.form.SourceSpendItemId || vm.form.spendItemId || vm.form.SpendItemId));
         if (selectedIds.length > 1) selectedIds = selectedIds.slice(0, 1);
         var items = ((vm.selectedPet && vm.selectedPet.spendItems) || []).map(normalizeSpendItem);
-        if (!selectedIds.length && !vm.form.budgetLineId && items.length === 1) selectedIds.push(budgetLineSpendItemId(items[0]));
         vm.budgetLineSelectedSpendItems = {};
         items.forEach(function (item) {
           var id = budgetLineSpendItemId(item);
@@ -1012,11 +1011,15 @@
         vm.form[field] = value ? new Date(value) : null;
       }
       function budgetLineApprovedPetAmount(pet) {
-        var selectedLineAmount = selectedBudgetLineSpendItemFinalAed();
-        return selectedLineAmount > 0 ? selectedLineAmount : vm.petFinalAed(pet);
+        if (selectedBudgetLineSpendItemId()) return selectedBudgetLineSpendItemFinalAed();
+        if (pet && pet.spendItems && pet.spendItems.length) return 0;
+        return vm.petFinalAed(pet);
       }
       vm.budgetLineApprovedPetAmount = function () {
         return budgetLineApprovedPetAmount(vm.selectedPet);
+      };
+      vm.budgetLineHasSelectedPetLine = function () {
+        return !vm.budgetLineSpendDetails.length || !!selectedBudgetLineSpendItemId();
       };
       function budgetLineAllocatedAmount(pet, excludeBudgetLineId) {
         var selectedId = selectedBudgetLineSpendItemId();
@@ -1033,6 +1036,8 @@
         return budgetLineAvailablePetAmount(vm.selectedPet, excludeBudgetLineId);
       };
       function defaultBudgetLineCost() {
+        if (vm.budgetLineSpendDetails.length && !selectedBudgetLineSpendItemId()) return "";
+        if (selectedBudgetLineSpendItemId()) return Math.round(selectedBudgetLineSpendItemFinalAed() * 100) / 100;
         return Math.round(budgetLineAvailablePetAmount(vm.selectedPet, vm.form && vm.form.budgetLineId) * 100) / 100;
       }
       function applyBudgetLinePetValues() {
@@ -1040,6 +1045,7 @@
         refreshBudgetLineSpendDetails();
         var items = selectedBudgetLineSpendItems();
         if (vm.form.budgetLineId) {
+          vm.form.cost = items.length ? defaultBudgetLineCost() : vm.budgetLineSpendDetails.length ? "" : vm.form.cost;
           return;
         }
         vm.form.cost = defaultBudgetLineCost();
@@ -1080,6 +1086,8 @@
           if (item !== selectedItem) item.budgetLineSelected = false;
         });
         vm.form.sourceSpendItemIds = collectSelectedBudgetLineSpendItemIds();
+        if (selectedItem && selectedItem.budgetLineSelected) vm.form.cost = defaultBudgetLineCost();
+        else if (!vm.form.sourceSpendItemIds.length && vm.budgetLineSpendDetails.length) vm.form.cost = "";
         applySelectedBudgetLineVendor();
         applyBudgetLinePetValues();
       };
@@ -1794,7 +1802,7 @@
         if (vm.form && vm.form.glNumber === "__NO_GL__") vm.form.glNumber = "";
         var available = budgetLineAvailablePetAmount(vm.selectedPet, vm.form && vm.form.budgetLineId);
         if (cost > available) {
-          noticeError("Budget Line amount exceeds the Available PET Amount for PET Reference " + (vm.selectedPet && vm.selectedPet.code || "") + ". Available PET Amount: " + vm.money(Math.max(available, 0)) + "; entered amount: " + vm.money(cost) + ".");
+          noticeError("Budget Line amount exceeds the Available PET Amount for PET Reference " + (vm.selectedPet && vm.selectedPet.code || "") + ". Available PET Amount: AED " + vm.amount(Math.max(available, 0)) + "; entered amount: AED " + vm.amount(cost) + ".");
           return false;
         }
         if (String(vm.form && vm.form.glNumber || "").trim()) {
