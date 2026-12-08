@@ -1619,7 +1619,7 @@ DELETE FROM dbo.Invoices WHERE InvoiceId=@InvoiceId;",
                     var rows = extension == ".csv"
                         ? CsvBulkImporter.Parse(await file.ReadAsStringAsync())
                         : SpreadsheetTableReader.Read(await file.ReadAsStreamAsync());
-                    imported += CsvBulkImporter.ImportBudgetSources(rows, fileName, User.Identity.Name);
+                    imported += CsvBulkImporter.ImportBudgetSources(rows, fileName, User.Identity.Name, true);
                 }
                 return Ok(new { imported = imported });
             }
