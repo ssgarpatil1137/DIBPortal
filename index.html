@@ -594,27 +594,39 @@
         <div class="section-bar">
           <div>
             <h2>CAPEX &amp; OPEX register</h2>
-            <span>Offline synchronized source balances</span>
+            <span>Manage CAPEX and OPEX budget sources</span>
           </div>
           <button
             class="btn secondary"
-            ng-if="vm.hasRole('Admin')"
+            ng-if="vm.hasRole('Admin')&&vm.budgets.length"
             ng-click="vm.openUpload('sources')"
           >
             <i data-lucide="refresh-cw"></i>Synchronize CSV
           </button>
           <button
             class="btn primary"
-            ng-if="vm.hasRole('Admin')"
+            ng-if="vm.hasRole('Admin')&&vm.budgets.length"
             ng-click="vm.openBudgetSource()"
           >
             <i data-lucide="plus"></i>Add CAPEX / OPEX
           </button>
-          <div class="filters">
+          <div class="filters" ng-if="vm.budgetSourcesLoaded&&vm.budgets.length">
             <label class="search"><i data-lucide="search"></i><input ng-model="vm.budgetSearch" ng-change="vm.updateBudgetView()" placeholder="Search source, type, description" /></label>
           </div>
         </div>
-        <div class="table-scroll">
+        <div class="empty budget-source-empty" ng-if="!vm.budgetSourcesLoaded">
+          <i data-lucide="landmark"></i><strong>Loading CAPEX / OPEX sources...</strong>
+        </div>
+        <div class="empty budget-source-empty" ng-if="vm.budgetSourcesLoaded&&!vm.budgets.length">
+          <i data-lucide="landmark"></i>
+          <strong>No CAPEX / OPEX sources have been added yet.</strong>
+          <span>Add the first source manually or import a CSV file. For manual entry, select CAPEX or OPEX in the Budget Type field.</span>
+          <div class="budget-source-empty-actions" ng-if="vm.hasRole('Admin')">
+            <button type="button" class="btn primary" ng-click="vm.openBudgetSource()"><i data-lucide="plus"></i>Add source manually</button>
+            <button type="button" class="btn secondary" ng-click="vm.openUpload('sources')"><i data-lucide="upload"></i>Upload CAPEX / OPEX CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll" ng-if="vm.budgetSourcesLoaded&&vm.budgets.length">
           <table class="data-table budget-register">
             <thead><tr><th>Type</th><th>Source</th><th>Description</th><th>Budget</th><th>CET Utilization</th><th>Actual Utilization</th><th>Available</th><th>Locked</th><th>Net balance</th><th>Action</th></tr></thead>
             <tbody>
@@ -1180,12 +1192,12 @@
               ><p class="form-error full" ng-if="vm.form.registrationError">{{vm.form.registrationError}}</p
               ><p class="form-hint full" ng-if="vm.form.isOpexContract">OPEX Contract invoices are managed directly against the contract. PET Requests and Budget Lines are not required.</p
               ><h3 class="form-section-title full">{{vm.form.isOpexContract?'OPEX Contract details':'Project details'}}</h3>
-              <label
+              <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('projectName')}"
                 >{{vm.form.isOpexContract?'Initiative / Title':'Project name'}}<input
                   ng-model="vm.form.projectName"
                   ng-change="vm.form.isJira||vm.validateProjectRegistration(true)"
                   ng-readonly="vm.form.isJira"
-                  required /></label
+                  ng-required="!vm.form.isOpexContract" /></label
               ><label
                 >Project type<input
                   ng-model="vm.form.projectType"
@@ -1202,8 +1214,8 @@
                   ng-readonly="vm.form.isJira"
                   required /></label
               ><label ng-if="!vm.form.isOpexContract">SME Lead<input ng-model="vm.form.smeLead" ng-readonly="vm.form.isJira" /></label
-              ><label ng-if="vm.form.isOpexContract">Platform<select falcon-select2 data-placeholder="Search platform" ng-model="vm.form.platformId" ng-options="pl.platformId as (pl.name + (pl.department ? ' · ' + vm.departmentDisplayName(pl.department) : '')) for pl in vm.platformOptions()" ng-required="!vm.form.isEdit"><option value="">Select platform</option></select></label
-              ><label ng-if="vm.form.isOpexContract">Vendor<select falcon-select2 data-placeholder="Search vendor" ng-model="vm.form.vendorId" ng-options="vendor.vendorId as vendor.name for vendor in vm.contractVendorOptions()" ng-required="!vm.form.isEdit"><option value="">Select vendor</option></select></label
+              ><label ng-if="vm.form.isOpexContract" ng-class="{'required-missing':vm.opexRequiredFieldMissing('platform')}">Platform<select falcon-select2 data-placeholder="Search platform" ng-model="vm.form.platformId" ng-options="pl.platformId as (pl.name + (pl.department ? ' · ' + vm.departmentDisplayName(pl.department) : '')) for pl in vm.platformOptions()"><option value="">Select platform</option></select></label
+              ><label ng-if="vm.form.isOpexContract" ng-class="{'required-missing':vm.opexRequiredFieldMissing('vendor')}">Vendor<select falcon-select2 data-placeholder="Search vendor" ng-model="vm.form.vendorId" ng-options="vendor.vendorId as vendor.name for vendor in vm.contractVendorOptions()"><option value="">Select vendor</option></select></label
               ><div class="full platform-inline-add" ng-if="vm.form.isOpexContract&&(vm.hasRole('Admin')||vm.hasRole('Master'))">
                 <button type="button" class="btn compact secondary" ng-if="!vm.form.addingVendor" ng-click="vm.form.addingVendor=true"><i data-lucide="plus"></i>Add new vendor</button>
                 <label ng-if="vm.form.addingVendor">New vendor name<input ng-model="vm.form.newVendorName" maxlength="300" placeholder="Enter vendor name" /></label>
@@ -1217,11 +1229,11 @@
                 <button type="button" class="btn compact secondary" ng-if="vm.form.addingPlatform" ng-click="vm.form.addingPlatform=false;vm.form.newPlatformName=''">Cancel</button>
               </div
               ><div class="full contract-detail-grid" ng-if="vm.form.isOpexContract">
-                <label>Contract number<input ng-model="vm.form.contractNumber" ng-change="vm.validateProjectRegistration(true)" maxlength="100" ng-required="!vm.form.isEdit" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractNumber')}">Contract number<input ng-model="vm.form.contractNumber" ng-change="vm.validateProjectRegistration(true)" maxlength="100" /></label>
                 <label>Contract status<select ng-model="vm.form.contractStatus"><option>Open</option><option>Closed</option></select></label>
-                <label>Contract start date<input type="date" ng-model="vm.form.contractStartDate" ng-required="!vm.form.isEdit" /></label>
-                <label>Contract end date<input type="date" ng-model="vm.form.contractEndDate" ng-required="!vm.form.isEdit" /></label>
-                <label>Contract budget (AED)<input type="text" inputmode="decimal" ng-model="vm.form.contractBudget" ng-required="!vm.form.isEdit" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractStartDate')}">Contract start date<input type="date" ng-model="vm.form.contractStartDate" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractEndDate')}">Contract end date<input type="date" ng-model="vm.form.contractEndDate" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractBudget')}">Contract budget (AED)<input type="text" inputmode="decimal" ng-model="vm.form.contractBudget" /></label>
                 <label>GL number<input ng-model="vm.form.contractGlNumber" maxlength="50" /></label>
                 <label>Memo / CAM ID<input ng-model="vm.form.memoCamId" maxlength="100" /></label>
                 <label>CAM status<select ng-model="vm.form.memoCamStatus"><option value="">Select status</option><option>Raised to Vendor</option><option>CAM In Progress</option><option>Memo in Progress</option><option>Memo Approved</option><option>LPO in Progress</option><option>LPO Approved</option><option>Completed</option></select></label>
@@ -1252,11 +1264,11 @@
                   <option ng-if="!vm.form.isOpexContract">CAPEX</option>
                   <option>OPEX</option>
                 </select></label
-              ><label class="full" ng-if="vm.form.budgetType"
+              ><label class="full" ng-if="vm.form.budgetType" ng-class="{'required-missing':vm.form.isOpexContract&&vm.opexRequiredFieldMissing('budgetSource')}"
                 >Budget source<select falcon-select2 data-placeholder="Search budget source"
                   ng-model="vm.form.budgetSourceId"
                   ng-options="b.budgetSourceId as (b.externalId+' · '+b.description+' · '+vm.money(b.availableBudget)+' remaining') for b in vm.budgets | filter:{budgetType:vm.form.budgetType}"
-                  required
+                  ng-required="!vm.form.isOpexContract"
                 ></select
               ></label>
               <div class="full budget-split" ng-if="vm.selectedBudgetSource()">

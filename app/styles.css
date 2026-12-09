@@ -840,6 +840,23 @@ dd {
   text-align: center;
   color: var(--muted);
 }
+.budget-source-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.budget-source-empty > span {
+  max-width: 560px;
+  line-height: 1.5;
+}
+.budget-source-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
 .empty svg,
 .empty strong {
   display: block;
@@ -1126,6 +1143,16 @@ dd {
   font-weight: 700;
   color: #53645c;
   text-transform: uppercase;
+}
+.form-grid label.required-missing {
+  color: var(--red);
+}
+.form-grid label.required-missing input,
+.form-grid label.required-missing select,
+.form-grid label.required-missing textarea,
+.form-grid label.required-missing .select2-selection {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
 }
 .form-grid > .full {
   grid-column: 1/-1;

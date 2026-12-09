@@ -321,6 +321,7 @@
         opexUtilized: 0,
       };
       vm.budgets = [];
+      vm.budgetSourcesLoaded = false;
       vm.currencies = [];
       vm.vendors = [];
       vm.jira = [];
@@ -351,6 +352,7 @@
         vm.decisionPetRows = [];
         vm.decisionSelection = {};
         vm.budgets = [];
+        vm.budgetSourcesLoaded = false;
         vm.visibleBudgets = [];
         vm.budgetUsage = [];
         vm.nonProjectBudgetUsage = [];
@@ -459,7 +461,7 @@
       vm.authTitle = function () { return vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Complete required reset" : { login: "Sign in", setup: "Create your password", reset: "Verify your identity", complete: "Choose a new password" }[vm.auth.mode]; };
       vm.authHelp = function () { return vm.auth.mode === "login" ? "Use your synchronized Active Directory email ID." : vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Set a new password and recovery question before entering the portal." : "This anonymous step is protected by your stored security challenge."; };
       vm.authAction = function () { return vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Save credentials" : { login: "Sign in", setup: "Activate account", reset: "Verify answer", complete: "Reset password" }[vm.auth.mode]; };
-      vm.enterPreview = function () { clearSessionData(); vm.session = { displayName: "Preview User", email: "cards.requestor@dfm.ae", initials: "PU", roles: ["Requestor", "Reviewer", "Approver", "Admin"] }; vm.demo = true; vm.roleUsers = previewRoleUsers(); updateNavigation(); vm.updateRoleView(); vm.updateVendorView(); vm.updateGlView(); prepareProjects(); vm.updateView(); redraw(); };
+      vm.enterPreview = function () { clearSessionData(); vm.budgetSourcesLoaded = true; vm.session = { displayName: "Preview User", email: "cards.requestor@dfm.ae", initials: "PU", roles: ["Requestor", "Reviewer", "Approver", "Admin"] }; vm.demo = true; vm.roleUsers = previewRoleUsers(); updateNavigation(); vm.updateRoleView(); vm.updateVendorView(); vm.updateGlView(); prepareProjects(); vm.updateView(); redraw(); };
       vm.signOut = function () { clearSessionData(); vm.session = null; vm.demo = true; resetLoginAuth(); sessionStorage.removeItem("dfmToken"); sessionStorage.removeItem("dfmSession"); delete $http.defaults.headers.common.Authorization; redraw(); };
       function normalizeAuthEmail(value) {
         return String(value || "").trim().replace(/[;,]+$/g, "").trim().toLowerCase();
@@ -3193,6 +3195,9 @@
           },
         );
         vm.form.isOpexContract = isOpexContract;
+        vm.form.showOpexRequiredErrors = false;
+        vm.form.showOpexRegistrationErrors = false;
+        vm.form.showOpexDraftRequiredErrors = false;
         vm.form.isDraft = !!(project && sameStatus(project.status, "Draft"));
         if (isOpexContract) {
           vm.form.budgetType = "OPEX";
@@ -3210,6 +3215,21 @@
         vm.form.isJira = project ? !!project.jiraKey : !isOpexContract;
         validateProjectRegistration(false);
         redraw();
+      };
+      vm.opexRequiredFieldMissing = function (field) {
+        if (!vm.form || !vm.form.isOpexContract || !vm.form.showOpexRequiredErrors) return false;
+        if (field === "projectName") return !String(vm.form.projectName || "").trim();
+        if (field === "contractNumber") {
+          return (vm.form.showOpexRegistrationErrors || vm.form.showOpexDraftRequiredErrors) && !String(vm.form.contractNumber || "").trim();
+        }
+        if (!vm.form.showOpexRegistrationErrors) return false;
+        if (field === "platform") return !vm.form.platformId;
+        if (field === "vendor") return !vm.form.vendorId;
+        if (field === "contractStartDate") return !vm.form.contractStartDate;
+        if (field === "contractEndDate") return !vm.form.contractEndDate;
+        if (field === "contractBudget") return vm.form.contractBudget == null || String(vm.form.contractBudget).trim() === "";
+        if (field === "budgetSource") return !vm.form.budgetSourceId;
+        return false;
       };
       function normalizedRegistrationValue(value) {
         return String(value || "").trim().toLowerCase();
@@ -4418,10 +4438,16 @@
           }, function (response) { noticeError(responseMessage(response, "Unable to update the workflow assignment.")); });
           return;
         }
+        if (type === "project" && vm.form.isOpexContract) {
+          vm.form.showOpexRequiredErrors = true;
+          vm.form.showOpexRegistrationErrors = !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft);
+          vm.form.showOpexDraftRequiredErrors = saveAsDraft;
+          if (!String(vm.form.projectName || "").trim()) { noticeError("Initiative / Title is required."); return; }
+        }
         if (type === "project" && !validateProjectRegistration(true)) return;
         if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && !vm.form.isOpexContract && !vm.projectSizingComplete()) { noticeError("Project sizing is required."); return; }
         if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && !vm.form.platformId) { noticeError("Platform is required."); return; }
-        if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && (!vm.form.vendorId || !vm.form.contractNumber || !vm.form.contractStartDate || !vm.form.contractEndDate || vm.form.contractBudget == null || !vm.form.budgetSourceId)) { noticeError("OPEX budget source, vendor, contract number, dates and budget are required."); return; }
+        if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && (!vm.form.vendorId || !String(vm.form.contractNumber || "").trim() || !vm.form.contractStartDate || !vm.form.contractEndDate || vm.form.contractBudget == null || String(vm.form.contractBudget).trim() === "" || !vm.form.budgetSourceId)) { noticeError("OPEX budget source, vendor, contract number, dates and budget are required."); return; }
         if (type === "project" && !vm.demo) {
           // Registration is one-time (no projectId -> insert); every save after that is an
           // update against the same projectId, so a project can be edited any number of times.
@@ -5085,6 +5111,7 @@
           mergeProjects(data.projects || []);
           mergeApprovalPets(data.approvalPets || []);
           vm.budgets = data.budgets || [];
+          vm.budgetSourcesLoaded = true;
           vm.jira = data.jira || [];
           vm.budgetUsage = data.budgetUsage || [];
           vm.budgetInvoiceUsage = data.budgetInvoiceUsage || [];
