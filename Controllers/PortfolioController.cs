@@ -47,7 +47,7 @@ namespace DFM.Web.Controllers
                     ISNULL(petCounts.SentBackPetCount,0) SentBackPetCount,
                     CAST(CASE WHEN activity.HasMyCreatedRecord=1 THEN 1 ELSE 0 END AS bit) HasMyCreatedRecord,
                     CAST(CASE WHEN assignment.HasMyPendingAssignment=1 THEN 1 ELSE 0 END AS bit) HasMyPendingAssignment,
-                    CAST(CASE WHEN workflow.HasMyApprovedPet=1 THEN 1 ELSE 0 END AS bit) HasMyApprovedPet,
+                    CAST(CASE WHEN workflow.hasMyApprovedPet=1 THEN 1 ELSE 0 END AS bit) hasMyApprovedPet,
                     CAST(CASE WHEN workflow.HasMyReviewedPet=1 THEN 1 ELSE 0 END AS bit) HasMyReviewedPet
                     FROM dbo.vw_ProjectPortfolio p
                     OUTER APPLY (SELECT
@@ -75,16 +75,21 @@ namespace DFM.Web.Controllers
                         )
                     ) THEN 1 ELSE 0 END AS bit) HasMyPendingAssignment) assignment
                     OUTER APPLY (SELECT
-                        CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.Status='Approved' AND (
+                        CAST(CASE WHEN EXISTS(
+                            SELECT 1 FROM dbo.PETRequests pet
+                            LEFT JOIN dbo.WorkflowHistory wh ON wh.PetId=pet.PetId AND wh.ToStatus='Approved'
+                            WHERE pet.ProjectId=p.ProjectId AND (pet.Status='Approved' OR pet.ApprovedUtc IS NOT NULL) AND (
                                 LOWER(LTRIM(RTRIM(ISNULL(p.RequestorEmail,''))))=LOWER(LTRIM(RTRIM(@user)))
                                 OR LOWER(LTRIM(RTRIM(ISNULL(pet.CreatedBy,''))))=LOWER(LTRIM(RTRIM(@user)))
-                                OR LOWER(LTRIM(RTRIM(ISNULL(pet.ApproverEmail,''))))=LOWER(LTRIM(RTRIM(@user)))))
-                            OR EXISTS(SELECT 1 FROM dbo.WorkflowHistory wh JOIN dbo.PETRequests pet ON pet.PetId=wh.PetId WHERE pet.ProjectId=p.ProjectId AND pet.Status='Approved' AND wh.ToStatus='Approved'
-                                AND (LOWER(LTRIM(RTRIM(ISNULL(wh.ActionBy,''))))=LOWER(LTRIM(RTRIM(@user))) OR LOWER(LTRIM(RTRIM(ISNULL(wh.OnBehalfOf,''))))=LOWER(LTRIM(RTRIM(@user))))) THEN 1 ELSE 0 END AS bit) HasMyApprovedPet,
+                                OR LOWER(LTRIM(RTRIM(ISNULL(pet.ApproverEmail,''))))=LOWER(LTRIM(RTRIM(@user)))
+                                OR LOWER(LTRIM(RTRIM(ISNULL(wh.ActionBy,''))))=LOWER(LTRIM(RTRIM(@user)))
+                                OR LOWER(LTRIM(RTRIM(ISNULL(wh.OnBehalfOf,''))))=LOWER(LTRIM(RTRIM(@user)))
+                            )
+                        ) THEN 1 ELSE 0 END AS bit) hasMyApprovedPet,
                         CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.ReviewedUtc IS NOT NULL AND LOWER(LTRIM(RTRIM(ISNULL(pet.ReviewerEmail,''))))=LOWER(LTRIM(RTRIM(@user))))
                             OR EXISTS(SELECT 1 FROM dbo.WorkflowHistory wh JOIN dbo.PETRequests pet ON pet.PetId=wh.PetId WHERE pet.ProjectId=p.ProjectId AND pet.ReviewedUtc IS NOT NULL AND wh.ToStatus IN ('Pending Approval','Approved')
                                 AND (LOWER(LTRIM(RTRIM(ISNULL(wh.ActionBy,''))))=LOWER(LTRIM(RTRIM(@user))) OR LOWER(LTRIM(RTRIM(ISNULL(wh.OnBehalfOf,''))))=LOWER(LTRIM(RTRIM(@user))))) THEN 1 ELSE 0 END AS bit) HasMyReviewedPet) workflow
-                    WHERE @includeAllProjects=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1 OR workflow.HasMyApprovedPet=1 OR workflow.HasMyReviewedPet=1
+                    WHERE @includeAllProjects=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1 OR workflow.hasMyApprovedPet=1 OR workflow.HasMyReviewedPet=1
                     ORDER BY p.CreatedUtc DESC", P("@user", User.Identity.Name), P("@includeAllProjects", true)),
                 approvalPets = Db.Query(@"SELECT pet.* FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId CROSS APPLY (SELECT DisplayName FROM dbo.Users WHERE Email=@user) currentUser WHERE LTRIM(RTRIM(ISNULL(p.ProjectType,'')))<>'OPEX Contract' AND ((@canReview=1 AND pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(@user) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,'')))))) OR (@canApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(@user) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,''))))))) ORDER BY pet.CreatedUtc DESC", P("@user", User.Identity.Name), P("@canReview", canReview), P("@canApprove", canApprove)).Concat(DelegatedApprovalPets()).ToList(),
                 delegators = DelegationController.ReceivedDelegations(User.Identity.Name),
