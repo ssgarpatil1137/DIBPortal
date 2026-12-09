@@ -314,7 +314,6 @@
                   <div class="child-panel">
                     <div class="child-title" ng-if="vm.isOpexContract(project)">
                       <div><span class="level-label">CONTRACT INVOICES</span><strong>{{project.contractNumber}} · {{project.vendorName}}</strong></div>
-                      <div class="row-actions" ng-if="vm.can('request')"><button class="btn compact secondary" ng-click="vm.openUpload('contractInvoice',project)"><i data-lucide="upload"></i>Upload invoices</button><button class="btn compact primary" ng-click="vm.openContractInvoice(project)"><i data-lucide="plus"></i>Add invoice</button></div>
                     </div>
                     <div class="empty" ng-if="vm.isOpexContract(project)&&!project.invoices.length">
                       <i data-lucide="receipt-text"></i><strong>No invoices recorded for this contract.</strong>
