@@ -3700,7 +3700,7 @@
             projectId: vm.isOpexContract(vm.selectedProject) ? vm.selectedProject.projectId : null,
             budgetLineId: line ? line.budgetLineId : null,
             vendorName: line ? line.vendor : vm.selectedProject.vendorName,
-            glNumber: line ? line.glNumber : vm.selectedProject.contractGlNumber,
+            glNumber: vm.isOpexContract(vm.selectedProject) ? null : line ? line.glNumber : vm.selectedProject.contractGlNumber,
             invoiceStatus: vm.isOpexContract(vm.selectedProject) ? "In Progress" : "Raised",
           },
         );
@@ -3987,7 +3987,7 @@
           pet: "templates/pet-upload-template.csv",
           budget: "templates/budget-upload-template.csv",
           invoice: "templates/invoice-upload-template.csv",
-          contractInvoice: "templates/invoice-upload-template.csv",
+          contractInvoice: "templates/contract-invoice-upload-template.csv",
           sources: "templates/sources-upload-template.csv",
           nonProject: "templates/non-project-opex-upload-template.csv",
         };

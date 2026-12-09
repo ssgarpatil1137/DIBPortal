@@ -1503,6 +1503,7 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
                         WHERE bl.BudgetLineId=@BudgetLineId", P("@BudgetLineId", value.BudgetLineId)).FirstOrDefault();
                 if (project == null) throw new ArgumentException(value.ProjectId.HasValue ? "OPEX Contract was not found." : "Budget line was not found.");
                 var isOpexContract = OpexContract.IsProjectType(Convert.ToString(project["ProjectType"]));
+                if (isOpexContract) value.GlNumber = null;
                 var previousInvoice = value.InvoiceId.HasValue
                     ? Db.Query("SELECT * FROM dbo.Invoices WHERE InvoiceId=@InvoiceId", P("@InvoiceId", value.InvoiceId.Value)).FirstOrDefault()
                     : null;

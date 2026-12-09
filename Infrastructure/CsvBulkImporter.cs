@@ -275,8 +275,8 @@ namespace DFM.Web.Infrastructure
                     var total = Db.Query("SELECT ISNULL(SUM(InvoiceAmount),0) Total FROM dbo.Invoices WHERE ProjectId=@ProjectId", P("@ProjectId", parentId)).FirstOrDefault();
                     var budget = contract["ContractBudget"] == null || contract["ContractBudget"] == DBNull.Value ? 0 : Convert.ToDecimal(contract["ContractBudget"]);
                     if (Convert.ToDecimal(total["Total"]) + amount > budget) throw new ArgumentException("OPEX Contract invoice total cannot exceed the Contract Budget.");
-                    Db.Query("EXEC dbo.sp_SaveInvoice @Id=NULL,@Line=NULL,@Vendor=@vendor,@Justification=@justification,@Gl=@gl,@Number=@number,@Amount=@amount,@Status=@status,@PaymentDate=@paymentDate,@User=@user,@Project=@project,@InvoiceDate=@invoiceDate,@VendorSubmissionDate=@vendorSubmissionDate,@Department=@department",
-                        P("@vendor", vendor), P("@justification", GetAny(row, headers, "", "justification", "description")), P("@gl", GetAny(row, headers, "", "glnumber", "gl")), P("@number", number), P("@amount", amount), P("@status", status), P("@paymentDate", paymentDate), P("@user", user), P("@project", parentId), P("@invoiceDate", invoiceDate), P("@vendorSubmissionDate", vendorSubmissionDate), P("@department", department));
+                    Db.Query("EXEC dbo.sp_SaveInvoice @Id=NULL,@Line=NULL,@Vendor=@vendor,@Justification=@justification,@Gl=NULL,@Number=@number,@Amount=@amount,@Status=@status,@PaymentDate=@paymentDate,@User=@user,@Project=@project,@InvoiceDate=@invoiceDate,@VendorSubmissionDate=@vendorSubmissionDate,@Department=@department",
+                        P("@vendor", vendor), P("@justification", GetAny(row, headers, "", "justification", "description")), P("@number", number), P("@amount", amount), P("@status", status), P("@paymentDate", paymentDate), P("@user", user), P("@project", parentId), P("@invoiceDate", invoiceDate), P("@vendorSubmissionDate", vendorSubmissionDate), P("@department", department));
                 }
                 else
                 {

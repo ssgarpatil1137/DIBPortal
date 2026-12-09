@@ -1717,7 +1717,7 @@
                   required /></label
               ><label class="full"
                 >Description<input ng-model="vm.form.justification" /></label
-              ><label>GL number<input ng-model="vm.form.glNumber" readonly /></label
+              ><label ng-if="!vm.isOpexContract(vm.selectedProject)">GL number<input ng-model="vm.form.glNumber" readonly /></label
               ><label
                 >Invoice amount (AED)<input
                   type="text"
@@ -1774,13 +1774,13 @@
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.visibleInvoices(vm.selectedLine).length">
                 <table class="nested">
-                  <thead><tr><th>Invoice Number</th><th>Vendor Name</th><th>Department</th><th>GL Number</th><th>Description</th><th>Invoice Amount</th><th>Invoice Date</th><th>Vendor Submitted</th><th>System Entered</th><th>Invoice Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Invoice Number</th><th>Vendor Name</th><th>Department</th><th ng-if="!vm.isOpexContract(vm.selectedProject)">GL Number</th><th>Description</th><th>Invoice Amount</th><th>Invoice Date</th><th>Vendor Submitted</th><th>System Entered</th><th>Invoice Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
                   <tbody>
                     <tr ng-repeat="invoice in vm.visibleInvoices(vm.selectedLine) track by invoice.invoiceId">
                       <td>{{invoice.invoiceNumber}}</td>
                       <td>{{invoice.vendorName}}</td>
                       <td>{{invoice.department||'—'}}</td>
-                      <td>{{invoice.glNumber}}</td>
+                      <td ng-if="!vm.isOpexContract(vm.selectedProject)">{{invoice.glNumber}}</td>
                       <td>{{invoice.justification}}</td>
                       <td>{{vm.money(invoice.invoiceAmount)}}</td>
                       <td>{{invoice.invoiceDate|date:'dd-MMM-yyyy'}}</td>
