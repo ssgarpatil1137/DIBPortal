@@ -81,8 +81,8 @@ namespace DFM.Web.Controllers
                         CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.ReviewedUtc IS NOT NULL AND LOWER(LTRIM(RTRIM(ISNULL(pet.ReviewerEmail,''))))=LOWER(LTRIM(RTRIM(@user))))
                             OR EXISTS(SELECT 1 FROM dbo.WorkflowHistory wh JOIN dbo.PETRequests pet ON pet.PetId=wh.PetId WHERE pet.ProjectId=p.ProjectId AND pet.ReviewedUtc IS NOT NULL AND wh.ToStatus IN ('Pending Approval','Approved')
                                 AND (LOWER(LTRIM(RTRIM(ISNULL(wh.ActionBy,''))))=LOWER(LTRIM(RTRIM(@user))) OR LOWER(LTRIM(RTRIM(ISNULL(wh.OnBehalfOf,''))))=LOWER(LTRIM(RTRIM(@user))))) THEN 1 ELSE 0 END AS bit) HasMyReviewedPet) workflow
-                    WHERE @includeAll=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1 OR workflow.HasMyApprovedPet=1 OR workflow.HasMyReviewedPet=1
-                    ORDER BY p.CreatedUtc DESC", P("@user", User.Identity.Name), P("@includeAll", User.IsInRole("Admin") || User.IsInRole("Master"))),
+                    WHERE @includeAllProjects=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1 OR workflow.HasMyApprovedPet=1 OR workflow.HasMyReviewedPet=1
+                    ORDER BY p.CreatedUtc DESC", P("@user", User.Identity.Name), P("@includeAllProjects", true)),
                 approvalPets = Db.Query(@"SELECT pet.* FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId CROSS APPLY (SELECT DisplayName FROM dbo.Users WHERE Email=@user) currentUser WHERE LTRIM(RTRIM(ISNULL(p.ProjectType,'')))<>'OPEX Contract' AND ((@canReview=1 AND pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(@user) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,'')))))) OR (@canApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(@user) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,''))))))) ORDER BY pet.CreatedUtc DESC", P("@user", User.Identity.Name), P("@canReview", canReview), P("@canApprove", canApprove)).Concat(DelegatedApprovalPets()).ToList(),
                 delegators = DelegationController.ReceivedDelegations(User.Identity.Name),
                 budgets = Db.Query("EXEC dbo.sp_GetBudgetSources"),
@@ -218,19 +218,7 @@ namespace DFM.Web.Controllers
 
         private bool CanAccessProject(int projectId)
         {
-            if (User.IsInRole("Admin") || User.IsInRole("Master")) return true;
-            return Db.Query(@"SELECT TOP 1 1 Allowed FROM dbo.Projects p
-                LEFT JOIN dbo.Users currentUser ON LOWER(currentUser.Email)=LOWER(@User)
-                WHERE p.ProjectId=@ProjectId AND (
-                    LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@User)
-                    OR EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND (LOWER(ISNULL(pet.CreatedBy,''))=LOWER(@User) OR (pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(@User) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,'')))))) OR (pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(@User) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,''))))))))
-                    OR EXISTS(SELECT 1 FROM dbo.SpendItems s JOIN dbo.PETRequests pet ON pet.PetId=s.PetId WHERE pet.ProjectId=p.ProjectId AND LOWER(ISNULL(s.CreatedBy,''))=LOWER(@User))
-                    OR EXISTS(SELECT 1 FROM dbo.BudgetLines bl JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId WHERE pet.ProjectId=p.ProjectId AND LOWER(ISNULL(bl.CreatedBy,''))=LOWER(@User))
-                    OR EXISTS(SELECT 1 FROM dbo.Invoices i LEFT JOIN dbo.BudgetLines bl ON bl.BudgetLineId=i.BudgetLineId LEFT JOIN dbo.PETRequests pet ON pet.PetId=bl.PetId WHERE (i.ProjectId=p.ProjectId OR pet.ProjectId=p.ProjectId) AND LOWER(ISNULL(i.CreatedBy,''))=LOWER(@User))
-                    OR EXISTS(SELECT 1 FROM dbo.PETRequests pet JOIN dbo.vw_ActiveDelegations d ON LOWER(d.DelegateEmail)=LOWER(@User) WHERE pet.ProjectId=p.ProjectId AND (
-                        (d.DelegatorCanReview=1 AND pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(d.DelegatorEmail) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(d.DelegatorName,''))))))
-                        OR (d.DelegatorCanApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(d.DelegatorEmail) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(d.DelegatorName,''))))))))
-                )", P("@ProjectId", projectId), P("@User", User.Identity.Name)).Count > 0;
+            return Db.Query("SELECT TOP 1 1 Allowed FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", projectId)).Count > 0;
         }
 
         [ApiAuthorize("Admin"), HttpGet, Route("roles")]
