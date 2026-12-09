@@ -4498,7 +4498,7 @@ table td {
 .project-register-table.opex-contract-register-table { min-width: 1420px; }
 
 .budget-line-pet-grid {
-  width: 1686px;
+  width: 1751px;
   min-width: 100%;
   table-layout: fixed;
 }
@@ -4513,9 +4513,15 @@ table td {
   vertical-align: top;
 }
 .budget-line-pet-grid th:nth-child(1),
-.budget-line-pet-grid td:nth-child(1) { width: 44px; }
+.budget-line-pet-grid td:nth-child(1) {
+  width: 70px;
+  text-align: center;
+}
 .budget-line-pet-grid th:nth-child(2),
-.budget-line-pet-grid td:nth-child(2) { width: 50px; }
+.budget-line-pet-grid td:nth-child(2) {
+  width: 70px;
+  text-align: center;
+}
 .budget-line-pet-grid th:nth-child(3),
 .budget-line-pet-grid td:nth-child(3) { width: 92px; }
 .budget-line-pet-grid th:nth-child(4),
@@ -4535,11 +4541,11 @@ table td {
 .budget-line-pet-grid th:nth-child(11),
 .budget-line-pet-grid td:nth-child(11) { width: 90px; }
 .budget-line-pet-grid th:nth-child(12),
-.budget-line-pet-grid td:nth-child(12) { width: 55px; }
+.budget-line-pet-grid td:nth-child(12) { width: 65px; }
 .budget-line-pet-grid th:nth-child(13),
 .budget-line-pet-grid td:nth-child(13) { width: 85px; }
 .budget-line-pet-grid th:nth-child(14),
-.budget-line-pet-grid td:nth-child(14) { width: 55px; }
+.budget-line-pet-grid td:nth-child(14) { width: 64px; }
 .budget-line-pet-grid th:nth-child(15),
 .budget-line-pet-grid td:nth-child(15),
 .budget-line-pet-grid th:nth-child(16),
@@ -4567,6 +4573,10 @@ table td {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+.budget-line-pet-grid input[type="checkbox"] {
+  width: auto;
+  margin: 0;
 }
 
 .budget-line-existing-grid {
