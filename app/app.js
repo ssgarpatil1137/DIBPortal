@@ -261,6 +261,7 @@
       vm.glFilteredCount = 0;
       vm.visibleGlFunds = [];
       vm.glUtilizationRows = [];
+      vm.glUtilizationTotal = 0;
       vm.selectedGlUtilization = null;
       vm.departmentOptions = ["Business", "CET", "CIO Office", "Core", "CRM", "CTO", "Data", "EA&I", "EIS", "Governance", "Risk", "RTB", "Test Gov."];
       vm.unitTypeOptions = ["Nos", "Man Days", "Man Months", "Calender Months", "Fixed Scope"];
@@ -3944,6 +3945,7 @@
         if (!gl || !gl.glNumber) return;
         vm.selectedGlUtilization = gl;
         vm.glUtilizationRows = [];
+        vm.glUtilizationTotal = 0;
         vm.modal = {
           type: "glUtilization",
           kicker: "GL UTILIZATION",
@@ -3959,11 +3961,18 @@
               });
             });
           });
+          vm.glUtilizationTotal = vm.glUtilizationRows.reduce(function (total, row) {
+            return total + parseNumericInput(row.glAmount);
+          }, 0);
           redraw();
           return;
         }
         $http.get("api/portfolio/gl-funds/utilization", { params: { glNumber: gl.glNumber } }).then(function (response) {
           vm.glUtilizationRows = response.data || [];
+          vm.glUtilizationTotal = vm.glUtilizationRows.reduce(function (total, row) {
+            var amount = row.glAmount != null ? row.glAmount : row.GLAmount;
+            return total + parseNumericInput(amount);
+          }, 0);
           redraw();
         }, function (response) {
           noticeError(responseMessage(response, "Unable to load GL utilization details."));
@@ -4210,7 +4219,7 @@
         else if (vm.tab === "currencies") { columns = [csvColumn("Code", "code"), csvColumn("Name", "name"), csvColumn("Rate to Local", "rateToLocal"), csvColumn("Active", "isActive")]; rows = vm.currencies; }
         else if (vm.tab === "vendors") { columns = [csvColumn("Vendor", "name"), csvColumn("Active", "isActive"), csvColumn("Created", "createdUtc"), csvColumn("Updated", "updatedUtc")]; rows = vm.vendors; }
         else if (vm.tab === "platforms") { columns = [csvColumn("Platform", "name"), { label: "Department", value: function (row) { return vm.departmentDisplayName(row.department); } }, csvColumn("Description", "description"), csvColumn("Contracts", "contractCount"), csvColumn("Active", "isActive")]; rows = vm.platforms; }
-        else if (vm.tab === "gl") { columns = [csvColumn("GL Number", "glNumber"), csvColumn("Name", "glName"), csvColumn("Fund Amount", "fundAmount"), csvColumn("Reserved", "reservedAmount"), csvColumn("Available", "availableBalance"), csvColumn("Active", "isActive")]; rows = vm.glFunds; }
+        else if (vm.tab === "gl") { columns = [csvColumn("GL Number", "glNumber"), csvColumn("Name", "glName"), csvColumn("Fund Amount", "fundAmount"), csvColumn("CET Utilization", "reservedAmount"), csvColumn("Available", "availableBalance"), csvColumn("Active", "isActive")]; rows = vm.glFunds; }
         else if (vm.tab === "roles") { columns = [csvColumn("Name", "displayName"), csvColumn("Email", "email"), csvColumn("Roles", "roleList"), csvColumn("Active", "isActive"), csvColumn("Portal Access", "portalAccess")]; rows = vm.roleUsers; }
         downloadCsv("Records_" + String(vm.tab).replace(/[^a-z0-9]+/gi, "_"), columns, rows);
       };

@@ -591,6 +591,8 @@ namespace DFM.Web.Controllers
                 LEFT JOIN dbo.JiraIssues ji ON ji.JiraKey=p.JiraKey
                 WHERE UPPER(LTRIM(RTRIM(ISNULL(bl.GlNumber,''))))=UPPER(LTRIM(RTRIM(@GlNumber)))
                     AND ISNULL(bl.Status,'Active')<>'Draft'
+                    AND ISNULL(pet.Status,'') NOT IN ('Rejected','Cancelled')
+                    AND ISNULL(bl.CamStatus,'') NOT IN ('Rejected','Cancelled')
                     AND ISNULL(pet.Status,'')<>'Draft'
                     AND ISNULL(p.Status,'')<>'Draft'
                 UNION ALL
