@@ -2110,21 +2110,33 @@ main {
   min-width: 170px;
 }
 .project-register-table.opex-contract-register-table th:nth-child(5),
-.project-register-table.opex-contract-register-table td:nth-child(5) { width: 138px; }
+.project-register-table.opex-contract-register-table td:nth-child(5),
 .project-register-table.opex-contract-register-table th:nth-child(6),
 .project-register-table.opex-contract-register-table td:nth-child(6) {
+  width: 120px;
+  min-width: 120px;
+  white-space: nowrap !important;
+}
+.project-register-table.opex-contract-register-table th:nth-child(6),
+.project-register-table.opex-contract-register-table td:nth-child(6) {
+  text-align: left;
+}
+.project-register-table.opex-contract-register-table th:nth-child(7),
+.project-register-table.opex-contract-register-table td:nth-child(7) { width: 138px; }
+.project-register-table.opex-contract-register-table th:nth-child(8),
+.project-register-table.opex-contract-register-table td:nth-child(8) {
   width: 72px;
   text-align: center;
 }
-.project-register-table.opex-contract-register-table th:nth-child(7),
-.project-register-table.opex-contract-register-table td:nth-child(7) {
+.project-register-table.opex-contract-register-table th:nth-child(9),
+.project-register-table.opex-contract-register-table td:nth-child(9) {
   width: 120px;
   text-align: right;
 }
-.project-register-table.opex-contract-register-table th:nth-child(8),
-.project-register-table.opex-contract-register-table td:nth-child(8) { width: 96px; }
-.project-register-table.opex-contract-register-table th:nth-child(9),
-.project-register-table.opex-contract-register-table td:nth-child(9) {
+.project-register-table.opex-contract-register-table th:nth-child(10),
+.project-register-table.opex-contract-register-table td:nth-child(10) { width: 96px; }
+.project-register-table.opex-contract-register-table th:nth-child(11),
+.project-register-table.opex-contract-register-table td:nth-child(11) {
   width: 190px;
   position: sticky;
   right: 0;
@@ -2132,8 +2144,8 @@ main {
   background: var(--paper);
   box-shadow: -1px 0 0 var(--line), -10px 0 18px rgba(14, 63, 43, 0.08);
 }
-.project-register-table.opex-contract-register-table td:nth-child(9) { z-index: 24; }
-.project-register-table.opex-contract-register-table th:nth-child(9) { z-index: 32; }
+.project-register-table.opex-contract-register-table td:nth-child(11) { z-index: 24; }
+.project-register-table.opex-contract-register-table th:nth-child(11) { z-index: 32; }
 .project-register-table .project-row > td:not(:last-child):hover .project-name,
 .project-register-table .project-row > td:not(:last-child):hover .truncate-cell,
 .project-register-table .project-row > td:not(:last-child):hover .text-link,
@@ -4471,4 +4483,4 @@ table td {
   width: 150px;
   min-width: 150px;
 }
-.project-register-table.opex-contract-register-table { min-width: 1320px; }
+.project-register-table.opex-contract-register-table { min-width: 1510px; }

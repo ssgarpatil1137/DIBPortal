@@ -172,6 +172,8 @@
                 <th>{{group.key==='opexContracts'?'Contract Number':'Project ID'}}</th>
                 <th>{{group.key==='opexContracts'?'Initiative / Title':'Project name'}}</th>
                 <th>Type</th>
+                <th ng-if="group.key==='opexContracts'">Contract start date</th>
+                <th ng-if="group.key==='opexContracts'">Contract end date</th>
                 <th ng-if="group.key!=='opexContracts'">Accountable Exec Lead</th>
                 <th ng-if="group.key!=='opexContracts'">SME Lead</th>
                 <th ng-if="group.key!=='opexContracts'">Project Manager</th>
@@ -210,6 +212,8 @@
                   </span>
                 </td>
                 <td class="project-type-cell" title="{{project.projectType}} · {{project.platformName}} · {{project.contractYear}}">{{project.projectType}}<small ng-if="project.status==='Draft'" class="platform-tag">Draft</small><small ng-if="project.platformName" class="platform-tag" title="Platform">{{project.platformName}}</small><small ng-if="project.contractYear" class="platform-tag" title="Contract year">{{project.contractYear}}</small><small ng-if="project.contractEndDate&&!project.isExpiredUnclosed" class="contract-expiry" title="Contract expiry">Ends {{project.contractEndDate|date:'dd-MMM-yyyy'}} · {{project.daysToExpiry}} days</small><small ng-if="project.isExpiredUnclosed" class="contract-expired" title="Expired contract is still open">Expired {{project.contractEndDate|date:'dd-MMM-yyyy'}} · Open</small></td>
+                <td ng-if="vm.isOpexContract(project)">{{project.contractStartDate ? (project.contractStartDate|date:'dd-MMM-yyyy') : '—'}}</td>
+                <td ng-if="vm.isOpexContract(project)">{{project.contractEndDate ? (project.contractEndDate|date:'dd-MMM-yyyy') : '—'}}</td>
                 <td ng-if="!vm.isOpexContract(project)" title="{{project.accountableExecLead}}">{{project.accountableExecLead}}</td>
                 <td ng-if="!vm.isOpexContract(project)" title="{{project.smeLead}}">{{project.smeLead}}</td>
                 <td ng-if="!vm.isOpexContract(project)" title="{{project.projectManager}}">{{project.projectManager}}</td>
@@ -306,7 +310,7 @@
               </tr>
               <tr class="child-row" ng-if="project.expanded">
                 <td></td>
-                <td colspan="14">
+                <td ng-attr-colspan="{{vm.isOpexContract(project) ? 11 : 14}}">
                   <div class="child-panel">
                     <div class="child-title" ng-if="vm.isOpexContract(project)">
                       <div><span class="level-label">CONTRACT INVOICES</span><strong>{{project.contractNumber}} · {{project.vendorName}}</strong></div>

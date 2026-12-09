@@ -3206,8 +3206,8 @@
           loadUserDirectory();
           loadPlatforms(false);
           loadVendors(false);
-          if (vm.form.contractStartDate) vm.form.contractStartDate = new Date(vm.form.contractStartDate);
-          if (vm.form.contractEndDate) vm.form.contractEndDate = new Date(vm.form.contractEndDate);
+          if (vm.form.contractStartDate) vm.form.contractStartDate = dateInputValue(vm.form.contractStartDate);
+          if (vm.form.contractEndDate) vm.form.contractEndDate = dateInputValue(vm.form.contractEndDate);
         }
         vm.form.isEdit = !!project;
         normalizeProjectSizing(vm.form);
@@ -4471,8 +4471,8 @@
             platformId: vm.form.isOpexContract ? (vm.form.platformId || null) : null,
             vendorId: vm.form.isOpexContract ? (vm.form.vendorId || null) : null,
             contractNumber: vm.form.isOpexContract ? vm.form.contractNumber : null,
-            contractStartDate: vm.form.isOpexContract ? vm.form.contractStartDate : null,
-            contractEndDate: vm.form.isOpexContract ? vm.form.contractEndDate : null,
+            contractStartDate: vm.form.isOpexContract ? dateApiValue(vm.form.contractStartDate) : null,
+            contractEndDate: vm.form.isOpexContract ? dateApiValue(vm.form.contractEndDate) : null,
             contractBudget: vm.form.isOpexContract ? parseNumericInput(vm.form.contractBudget) : null,
             contractGlNumber: vm.form.isOpexContract ? vm.form.contractGlNumber : null,
             memoCamId: vm.form.isOpexContract ? vm.form.memoCamId : null,
