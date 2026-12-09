@@ -455,7 +455,7 @@
                           <tr>
                             <th>#</th>
                             <th>Vendor</th>
-                            <th>Justification</th>
+                            <th>Description</th>
                             <th>Cost</th>
                             <th>CCY</th>
                             <th>GL</th>
@@ -912,7 +912,7 @@
             </div>
             <div class="table-scroll">
               <table class="data-table approval-monitor-table">
-                <thead><tr><th>Project ID</th><th>Project name</th><th>Platform</th><th>Department</th><th>Budget type</th><th>Budget source</th><th>PET reference</th><th>Vendor</th><th>Justification</th><th>Cost</th><th>CCY</th><th>GL</th><th>CAM ID</th><th>Status</th><th>LPO Request</th><th>Pending since</th><th>Days pending</th><th>Action</th></tr></thead>
+                <thead><tr><th>Project ID</th><th>Project name</th><th>Platform</th><th>Department</th><th>Budget type</th><th>Budget source</th><th>PET reference</th><th>Vendor</th><th>Description</th><th>Cost</th><th>CCY</th><th>GL</th><th>CAM ID</th><th>Status</th><th>LPO Request</th><th>Pending since</th><th>Days pending</th><th>Action</th></tr></thead>
                 <tbody>
                   <tr ng-repeat="row in vm.visibleApprovalMonitorRows track by row.line.budgetLineId"><td>{{vm.projectDisplayId(row.project)}}</td><td title="{{row.project.projectName}}"><span class="truncate-cell wide-cell">{{row.project.projectName}}</span></td><td>{{vm.projectPlatformName(row.project)}}</td><td>{{vm.projectPlatformDepartment(row.project)||'Not assigned'}}</td><td><span class="budget-type">{{row.project.budgetType||'Not supplied'}}</span></td><td title="{{row.project.budgetSource}}"><span class="truncate-cell">{{row.project.budgetSource||'Not supplied'}}</span></td><td>{{row.line.petReference||row.line.petCode}}</td><td title="{{row.line.vendor}}"><span class="truncate-cell">{{row.line.vendor}}</span></td><td title="{{row.line.justification}}"><span class="truncate-cell wide-cell">{{row.line.justification}}</span></td><td>{{vm.money(row.amount)}}</td><td>{{row.line.currency}}</td><td>{{row.line.glNumber}}</td><td>{{row.line.camId}}</td><td><span class="status" ng-class="vm.statusClass(row.line.camStatus)">{{row.line.camStatus}}</span></td><td>{{row.line.lpoRequest}}</td><td title="{{row.pendingSinceLabel}}">{{row.pendingSince ? (row.pendingSince|date:'dd-MMM-yyyy') : 'Not available'}}<small class="pending-source" ng-if="row.pendingSince">{{row.pendingSinceLabel}}</small></td><td><span class="count-chip">{{row.pendingDays==null ? '—' : row.pendingDays}}</span></td><td><div class="row-actions"><button type="button" class="btn compact primary" ng-click="vm.openReportProjectDetails(row.project)"><i data-lucide="bar-chart-3"></i>View Report</button><button type="button" class="icon-btn" ng-if="vm.can('request')" ng-click="vm.editApprovalMonitorLine(row)" title="Edit budget line" aria-label="Edit budget line"><i data-lucide="pencil"></i></button></div></td></tr>
                   <tr ng-if="!vm.visibleApprovalMonitorRows.length"><td colspan="18"><div class="empty inline-empty"><i data-lucide="inbox"></i><strong>{{vm.approvalMonitorError ? 'Pending records could not be loaded.' : 'No ' + vm.approvalMonitorStages[vm.approvalMonitorFilter].label + ' records match.'}}</strong></div></td></tr>
@@ -1616,7 +1616,7 @@
               ><h3 class="form-section-title full" ng-if="vm.selectedPetLineBudgetLines().length">Existing budget lines for selected PET line</h3
               ><div class="full table-scroll spend-preview" ng-if="vm.selectedPetLineBudgetLines().length">
                 <table class="nested budget budget-line-existing-grid">
-                  <thead><tr><th>Budget Line</th><th>Vendor</th><th>Justification</th><th>Cost</th><th>CCY</th><th>GL</th><th>CAM ID</th><th>CAM Status</th><th>LPO Request</th><th>LPO Status</th><th>Invoices</th></tr></thead>
+                  <thead><tr><th>Budget Line</th><th>Vendor</th><th>Description</th><th>Cost</th><th>CCY</th><th>GL</th><th>CAM ID</th><th>CAM Status</th><th>LPO Request</th><th>LPO Status</th><th>Invoices</th></tr></thead>
                   <tbody><tr ng-repeat="line in vm.selectedPetLineBudgetLines() track by line.budgetLineId"><td>{{line.petReference||line.petCode||line.budgetLineId}}</td><td>{{line.vendor}}</td><td>{{line.justification}}</td><td>{{vm.money(line.cost)}}</td><td>{{line.currency}}</td><td>{{line.glNumber}}</td><td>{{line.camId}}</td><td><span class="status" ng-class="vm.statusClass(line.camStatus)">{{line.camStatus}}</span></td><td>{{line.lpoRequest}}</td><td>{{line.lpoStatus}}</td><td>{{(line.invoices||[]).length}}</td></tr></tbody>
                 </table>
               </div
@@ -1645,7 +1645,7 @@
                 <option ng-repeat="vendor in vm.budgetLineVendorOptions track by vendor" value="{{vendor}}"></option>
               </datalist
               ><label class="full"
-                >Justification<textarea
+                >Description<textarea
                   ng-model="vm.form.justification"
                   required
                 ></textarea></label
@@ -1716,7 +1716,7 @@
                   ng-model="vm.form.invoiceNumber"
                   required /></label
               ><label class="full"
-                >{{vm.isOpexContract(vm.selectedProject)?'Description':'Justification'}}<input ng-model="vm.form.justification" /></label
+                >Description<input ng-model="vm.form.justification" /></label
               ><label>GL number<input ng-model="vm.form.glNumber" readonly /></label
               ><label
                 >Invoice amount (AED)<input
@@ -1774,7 +1774,7 @@
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.visibleInvoices(vm.selectedLine).length">
                 <table class="nested">
-                  <thead><tr><th>Invoice Number</th><th>Vendor Name</th><th>Department</th><th>GL Number</th><th>Justification</th><th>Invoice Amount</th><th>Invoice Date</th><th>Vendor Submitted</th><th>System Entered</th><th>Invoice Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Invoice Number</th><th>Vendor Name</th><th>Department</th><th>GL Number</th><th>Description</th><th>Invoice Amount</th><th>Invoice Date</th><th>Vendor Submitted</th><th>System Entered</th><th>Invoice Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
                   <tbody>
                     <tr ng-repeat="invoice in vm.visibleInvoices(vm.selectedLine) track by invoice.invoiceId">
                       <td>{{invoice.invoiceNumber}}</td>
@@ -1823,7 +1823,7 @@
                 <h3>Budget source utilization by Project</h3>
                 <div class="table-scroll">
                   <table class="capex-utilization-report report-detail-utilization-grid">
-                    <thead><tr><th>Budget type</th><th>Budget source</th><th>Project</th><th>Platform</th><th>Platform Department</th><th>Invoice Department</th><th>PET reference</th><th>PET Status</th><th>PET amount</th><th>Vendor</th><th>Justification</th><th>Cost</th><th>Currency</th><th>GL ID</th><th>CAM ID</th><th>CAM Status</th><th>CAM Comment</th><th>LPO Request ID</th><th>LPO Status</th><th>Invoice No</th><th>Invoice Amount</th><th>Invoice Status</th></tr></thead>
+                    <thead><tr><th>Budget type</th><th>Budget source</th><th>Project</th><th>Platform</th><th>Platform Department</th><th>Invoice Department</th><th>PET reference</th><th>PET Status</th><th>PET amount</th><th>Vendor</th><th>Description</th><th>Cost</th><th>Currency</th><th>GL ID</th><th>CAM ID</th><th>CAM Status</th><th>CAM Comment</th><th>LPO Request ID</th><th>LPO Status</th><th>Invoice No</th><th>Invoice Amount</th><th>Invoice Status</th></tr></thead>
                     <tbody>
                       <tr ng-repeat="row in vm.reportDetailBudgetUsage track by $index"><td><span class="budget-type">{{row.budgetType||row.BudgetType||''}}</span></td><td>{{row.budgetSource}}</td><td title="{{row.projectName}}"><span class="truncate-cell">{{row.projectName}}</span></td><td>{{vm.projectPlatformName(vm.reportDetailProject)}}</td><td>{{vm.projectPlatformDepartment(vm.reportDetailProject)||'Not assigned'}}</td><td>{{row.department||row.Department||'—'}}</td><td>{{row.petCode}}</td><td><span class="status" ng-class="vm.statusClass(row.petStatus)">{{row.petStatus||''}}</span></td><td>{{vm.money(row.amount||row.petAmount||row.approvedAmount)}}</td><td>{{row.vendor||''}}</td><td title="{{row.justification}}"><span class="truncate-cell wide-cell">{{row.justification||''}}</span></td><td>{{row.cost!=null ? vm.money(row.cost) : ''}}</td><td>{{row.currency||''}}</td><td>{{row.glId||''}}</td><td>{{row.camId||''}}</td><td>{{row.camStatus||''}}</td><td title="{{row.camComment}}"><span class="truncate-cell wide-cell">{{row.camComment||''}}</span></td><td>{{row.lpoRequestId||''}}</td><td>{{row.lpoStatus||''}}</td><td>{{row.invoiceNo||''}}</td><td>{{row.invoiceAmount!=null ? vm.money(row.invoiceAmount) : ''}}</td><td>{{row.invoiceStatus||''}}</td></tr>
                       <tr ng-if="!vm.reportDetailBudgetUsage.length"><td colspan="22">No PET utilization records for this project.</td></tr>
@@ -2145,7 +2145,7 @@
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.glUtilizationRows.length">
                 <table class="nested">
-                  <thead><tr><th>Demand ID</th><th>Project</th><th>Type</th><th>Budget</th><th>PET / Contract Ref</th><th>Status</th><th>PET / Contract Amount</th><th>Budget Line / Contract</th><th>Vendor</th><th>Justification</th><th>BL Amount</th><th>GL Amount</th><th>Invoiced</th><th>Pending payment</th><th>Currency</th><th>CAM ID</th><th>CAM Status</th><th>LPO</th><th>LPO Status</th></tr></thead>
+                  <thead><tr><th>Demand ID</th><th>Project</th><th>Type</th><th>Budget</th><th>PET / Contract Ref</th><th>Status</th><th>PET / Contract Amount</th><th>Budget Line / Contract</th><th>Vendor</th><th>Description</th><th>BL Amount</th><th>GL Amount</th><th>Invoiced</th><th>Pending payment</th><th>Currency</th><th>CAM ID</th><th>CAM Status</th><th>LPO</th><th>LPO Status</th></tr></thead>
                   <tbody><tr ng-repeat="row in vm.glUtilizationRows track by (row.budgetLineId||row.BudgetLineId||row.contractNumber||row.ContractNumber)"><td>{{row.demandId||row.DemandId||row.projectCode||row.ProjectCode}}</td><td title="{{row.projectName||row.ProjectName}}"><span class="truncate-cell wide-cell">{{row.projectName||row.ProjectName}}</span></td><td>{{row.projectType||row.ProjectType}}</td><td>{{row.budgetType||row.BudgetType}} · {{row.budgetSource||row.BudgetSource}}</td><td>{{row.petCode||row.PetCode||row.petReference||row.PetReference}}</td><td><span class="status" ng-class="vm.statusClass(row.petStatus||row.PetStatus)">{{row.petStatus||row.PetStatus}}</span></td><td>{{vm.money(row.petAmount||row.PetAmount)}}</td><td>{{row.contractNumber||row.ContractNumber||row.budgetLineId||row.BudgetLineId}}</td><td>{{row.vendor||row.Vendor}}</td><td title="{{row.justification||row.Justification}}"><span class="truncate-cell wide-cell">{{row.justification||row.Justification}}</span></td><td>{{vm.money(row.budgetLineCost||row.BudgetLineCost)}}</td><td>{{vm.money(row.glAmount||row.GLAmount||row.budgetLineCost||row.BudgetLineCost)}}</td><td>{{vm.money(row.invoicedAmount||row.InvoicedAmount)}}</td><td>{{vm.money(row.pendingPaymentAmount||row.PendingPaymentAmount)}}</td><td>{{row.budgetLineCurrency||row.BudgetLineCurrency}}</td><td>{{row.camId||row.CamId}}</td><td><span class="status" ng-class="vm.statusClass(row.camStatus||row.CamStatus)">{{row.camStatus||row.CamStatus}}</span></td><td>{{row.lpoRequest||row.LpoRequest}}</td><td>{{row.lpoStatus||row.LpoStatus}}</td></tr></tbody>
                 </table>
               </div>

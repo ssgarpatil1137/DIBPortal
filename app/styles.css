@@ -3167,7 +3167,7 @@ textarea {
 .modal .report-detail-utilization-grid td:nth-child(5):before { content: "PET Status"; }
 .modal .report-detail-utilization-grid td:nth-child(6):before { content: "PET Amount"; }
 .modal .report-detail-utilization-grid td:nth-child(7):before { content: "Vendor"; }
-.modal .report-detail-utilization-grid td:nth-child(8):before { content: "Justification"; }
+.modal .report-detail-utilization-grid td:nth-child(8):before { content: "Description"; }
 .modal .report-detail-utilization-grid td:nth-child(9):before { content: "Cost"; }
 .modal .report-detail-utilization-grid td:nth-child(10):before { content: "Currency"; }
 .modal .report-detail-utilization-grid td:nth-child(11):before { content: "GL ID"; }
