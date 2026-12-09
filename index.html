@@ -1727,7 +1727,6 @@
               ><label>Invoice date<input type="date" ng-model="vm.form.invoiceDate" required /></label
               ><label>Vendor submission date<input type="date" ng-model="vm.form.vendorSubmissionDate" /></label
               ><label>Department<select ng-model="vm.form.department" ng-options="department for department in vm.departmentOptions"><option value="">Select department</option></select></label
-              ><div><small>System entry date</small><strong>{{vm.form.systemEntryDate?(vm.form.systemEntryDate|date:'dd-MMM-yyyy HH:mm'):'Set when saved'}}</strong></div
               ><label
                 >Invoice status<select ng-model="vm.form.invoiceStatus">
                   <option ng-if="vm.form.invoiceStatus==='Draft'">Draft</option>
