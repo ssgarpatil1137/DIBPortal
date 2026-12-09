@@ -1278,17 +1278,18 @@
               <div class="full budget-split" ng-if="vm.selectedBudgetSource()">
                 <table class="nested">
                   <thead>
-                    <tr><th>Budget</th><th>Utilization</th><th>Locked</th><th>Budget after locked</th><th>Claim</th><th>Net balance</th><th>Available</th></tr>
+                    <tr><th>Budget</th><th>CET Utilization</th><th>Actual Utilization</th><th>Available</th><th>Locked</th><th>Budget after locked</th><th>Claim</th><th>Net balance</th></tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td>{{vm.money(vm.selectedBudgetSource().budget)}}</td>
                       <td>{{vm.money(vm.selectedBudgetSource().utilization)}}</td>
+                      <td>{{vm.money(vm.selectedBudgetSource().actualUtilization)}}</td>
+                      <td>{{vm.money(vm.selectedBudgetSource().availableBudget)}}</td>
                       <td>{{vm.money(vm.selectedBudgetSource().lockedAmount)}}</td>
                       <td>{{vm.money(vm.selectedBudgetSource().budgetAfterLocked)}}</td>
                       <td>{{vm.money(vm.selectedBudgetSource().claimAmount)}}</td>
                       <td>{{vm.money(vm.selectedBudgetSource().netBalance)}}</td>
-                      <td>{{vm.money(vm.selectedBudgetSource().availableBudget)}}</td>
                     </tr>
                   </tbody>
                 </table>
