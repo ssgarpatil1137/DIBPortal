@@ -2859,8 +2859,8 @@
             (vm.viewFilter === "nonJira" && !p.jiraKey) ||
             (vm.viewFilter === "pendingReview" && pets.some(function (pet) { return pet.status === "Pending Review"; })) ||
             (vm.viewFilter === "pendingApproval" && pets.some(function (pet) { return pet.status === "Pending Approval"; })) ||
-            (vm.viewFilter === "approved" && pets.some(function (pet) { return pet.status === "Approved" && (isMine || (pet.approverEmail || "").toLowerCase() === currentEmail); })) ||
-            (vm.viewFilter === "reviewed" && pets.some(function (pet) { return !!pet.reviewedUtc; }));
+            (vm.viewFilter === "approved" && (p.hasMyApprovedPet === true || Number(p.hasMyApprovedPet) === 1 || pets.some(function (pet) { return pet.status === "Approved" && (isMine || (pet.approverEmail || "").toLowerCase() === currentEmail); }))) ||
+            (vm.viewFilter === "reviewed" && (p.hasMyReviewedPet === true || Number(p.hasMyReviewedPet) === 1 || pets.some(function (pet) { return !!pet.reviewedUtc && (pet.reviewerEmail || "").toLowerCase() === currentEmail; })));
           return (
             viewMatch &&
             statusMatch &&

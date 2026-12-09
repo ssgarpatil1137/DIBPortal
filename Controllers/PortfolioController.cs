@@ -46,7 +46,9 @@ namespace DFM.Web.Controllers
                     ISNULL(petCounts.RejectedPetCount,0) RejectedPetCount,
                     ISNULL(petCounts.SentBackPetCount,0) SentBackPetCount,
                     CAST(CASE WHEN activity.HasMyCreatedRecord=1 THEN 1 ELSE 0 END AS bit) HasMyCreatedRecord,
-                    CAST(CASE WHEN assignment.HasMyPendingAssignment=1 THEN 1 ELSE 0 END AS bit) HasMyPendingAssignment
+                    CAST(CASE WHEN assignment.HasMyPendingAssignment=1 THEN 1 ELSE 0 END AS bit) HasMyPendingAssignment,
+                    CAST(CASE WHEN workflow.HasMyApprovedPet=1 THEN 1 ELSE 0 END AS bit) HasMyApprovedPet,
+                    CAST(CASE WHEN workflow.HasMyReviewedPet=1 THEN 1 ELSE 0 END AS bit) HasMyReviewedPet
                     FROM dbo.vw_ProjectPortfolio p
                     OUTER APPLY (SELECT
                         SUM(CASE WHEN x.Status='Approved' THEN 1 ELSE 0 END) ApprovedPetCount,
@@ -72,7 +74,10 @@ namespace DFM.Web.Controllers
                             OR (d.DelegatorCanApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(d.DelegatorEmail) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(d.DelegatorName,''))))))
                         )
                     ) THEN 1 ELSE 0 END AS bit) HasMyPendingAssignment) assignment
-                    WHERE @includeAll=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1
+                    OUTER APPLY (SELECT
+                        CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.Status='Approved' AND LOWER(LTRIM(RTRIM(ISNULL(pet.ApproverEmail,''))))=LOWER(LTRIM(RTRIM(@user)))) THEN 1 ELSE 0 END AS bit) HasMyApprovedPet,
+                        CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.ReviewedUtc IS NOT NULL AND LOWER(LTRIM(RTRIM(ISNULL(pet.ReviewerEmail,''))))=LOWER(LTRIM(RTRIM(@user)))) THEN 1 ELSE 0 END AS bit) HasMyReviewedPet) workflow
+                    WHERE @includeAll=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1 OR workflow.HasMyApprovedPet=1 OR workflow.HasMyReviewedPet=1
                     ORDER BY p.CreatedUtc DESC", P("@user", User.Identity.Name), P("@includeAll", User.IsInRole("Admin") || User.IsInRole("Master"))),
                 approvalPets = Db.Query(@"SELECT pet.* FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId CROSS APPLY (SELECT DisplayName FROM dbo.Users WHERE Email=@user) currentUser WHERE LTRIM(RTRIM(ISNULL(p.ProjectType,'')))<>'OPEX Contract' AND ((@canReview=1 AND pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(@user) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,'')))))) OR (@canApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(@user) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,''))))))) ORDER BY pet.CreatedUtc DESC", P("@user", User.Identity.Name), P("@canReview", canReview), P("@canApprove", canApprove)).Concat(DelegatedApprovalPets()).ToList(),
                 delegators = DelegationController.ReceivedDelegations(User.Identity.Name),
