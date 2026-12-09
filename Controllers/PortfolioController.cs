@@ -939,7 +939,7 @@ namespace DFM.Web.Controllers
             }
             value.ContractStatus = string.IsNullOrWhiteSpace(value.ContractStatus) ? "Open" : value.ContractStatus.Trim();
             if (value.ContractStatus != "Open" && value.ContractStatus != "Closed") throw new ArgumentException("Contract status must be Open or Closed.");
-            var camStatuses = new[] { "Raised to Vendor", "CAM In Progress", "Memo in Progress", "Memo Approved", "LPO in Progress", "LPO Approved", "Completed" };
+            var camStatuses = new[] { "Raised to Vendor", "Memo in Progress", "Memo Approved" };
             if (!string.IsNullOrWhiteSpace(value.MemoCamStatus) && !camStatuses.Contains(value.MemoCamStatus)) throw new ArgumentException("Select a valid CAM status.");
         }
 
