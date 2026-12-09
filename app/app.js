@@ -2907,6 +2907,7 @@
         vm.updateReportProjectView(keepPage);
         vm.updateApprovalMonitorView(keepPage);
         vm.updateVendorSpendView(keepPage);
+        redraw();
       };
       vm.changePage = function (page) { vm.page = Math.max(1, Math.min(vm.pageCount, page)); vm.updateView(true); redraw(); };
       vm.changeApprovalPage = function (page) { vm.approvalPage = Math.max(1, Math.min(vm.approvalPageCount, page)); vm.updateApprovalView(true); redraw(); };
