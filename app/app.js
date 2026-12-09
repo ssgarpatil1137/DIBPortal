@@ -1570,11 +1570,13 @@
         });
       }
       vm.deleteProject = function (project) {
-        if (!window.confirm("Delete project " + project.projectCode + "? This cannot be undone.")) return;
+        var isOpexContract = vm.isOpexContract(project);
+        var itemLabel = isOpexContract ? "OPEX Contract " + vm.projectDisplayId(project) : "project " + project.projectCode;
+        if (!window.confirm("Delete " + itemLabel + "? This cannot be undone.")) return;
         $http.post("api/portfolio/projects/" + project.projectId + "/delete").then(function () {
-          notice("Project deleted");
+          notice(isOpexContract ? "OPEX Contract deleted" : "Project deleted");
           loadDashboard();
-        }, function (response) { noticeError(responseMessage(response, "Unable to delete this project.")); });
+        }, function (response) { noticeError(responseMessage(response, isOpexContract ? "Unable to delete this OPEX Contract." : "Unable to delete this project.")); });
       };
       vm.deletePet = function (project, pet) {
         if (!window.confirm("Delete PET " + pet.code + "? This cannot be undone.")) return;
@@ -3569,11 +3571,12 @@
         redraw();
       };
       vm.openProjectActivity = function (project) {
+        var isOpexContract = vm.isOpexContract(project);
         vm.selectedProject = project;
         vm.projectActivity = [];
         vm.projectActivityLoading = !vm.demo;
         vm.projectActivityError = "";
-        vm.modal = { type: "projectActivity", kicker: "PROJECT ACTIVITY", title: "Project Activity" };
+        vm.modal = { type: "projectActivity", kicker: isOpexContract ? "OPEX CONTRACT ACTIVITY" : "PROJECT ACTIVITY", title: isOpexContract ? "OPEX Contract Activity" : "Project Activity" };
         redraw();
         if (vm.demo) return;
         $http.get("api/portfolio/projects/" + project.projectId + "/audit").then(function (response) {

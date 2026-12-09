@@ -172,9 +172,9 @@
                 <th>{{group.key==='opexContracts'?'Contract Number':'Project ID'}}</th>
                 <th>{{group.key==='opexContracts'?'Initiative / Title':'Project name'}}</th>
                 <th>Type</th>
-                <th>Accountable Exec Lead</th>
-                <th>SME Lead</th>
-                <th>Project Manager</th>
+                <th ng-if="group.key!=='opexContracts'">Accountable Exec Lead</th>
+                <th ng-if="group.key!=='opexContracts'">SME Lead</th>
+                <th ng-if="group.key!=='opexContracts'">Project Manager</th>
                 <th>Requestor</th>
                 <th ng-if="group.key!=='opexContracts'">PET items</th>
                 <th ng-if="group.key!=='opexContracts'">Budget lines</th>
@@ -192,16 +192,17 @@
                   <button ng-if="vm.canExpandProject(project)"
                     class="icon-btn disclosure"
                     ng-class="{expanded:project.expanded}"
-                    title="{{project.expanded ? 'Collapse project' : 'Expand project'}}"
+                    title="{{project.expanded ? (vm.isOpexContract(project) ? 'Collapse contract' : 'Collapse project') : (vm.isOpexContract(project) ? 'Expand contract' : 'Expand project')}}"
                     ng-click="vm.toggleProject(project)"
                   >
                     <span class="disclosure-glyph">›</span>
                   </button>
                 </td>
                 <td>
-                  <button class="text-link" title="View JIRA details" ng-click="vm.openJira(project)">
+                  <button ng-if="!vm.isOpexContract(project)" class="text-link" title="View JIRA details" ng-click="vm.openJira(project)">
                     {{vm.projectDisplayId(project)}}
                   </button>
+                  <span ng-if="vm.isOpexContract(project)" class="project-name" title="{{vm.projectDisplayId(project)}}">{{vm.projectDisplayId(project)}}</span>
                 </td>
                 <td>
                   <span class="project-name" title="{{project.projectName}}">
@@ -209,9 +210,9 @@
                   </span>
                 </td>
                 <td class="project-type-cell" title="{{project.projectType}} · {{project.platformName}} · {{project.contractYear}}">{{project.projectType}}<small ng-if="project.status==='Draft'" class="platform-tag">Draft</small><small ng-if="project.platformName" class="platform-tag" title="Platform">{{project.platformName}}</small><small ng-if="project.contractYear" class="platform-tag" title="Contract year">{{project.contractYear}}</small><small ng-if="project.contractEndDate&&!project.isExpiredUnclosed" class="contract-expiry" title="Contract expiry">Ends {{project.contractEndDate|date:'dd-MMM-yyyy'}} · {{project.daysToExpiry}} days</small><small ng-if="project.isExpiredUnclosed" class="contract-expired" title="Expired contract is still open">Expired {{project.contractEndDate|date:'dd-MMM-yyyy'}} · Open</small></td>
-                <td title="{{project.accountableExecLead}}">{{project.accountableExecLead}}</td>
-                <td title="{{project.smeLead}}">{{project.smeLead}}</td>
-                <td title="{{project.projectManager}}">{{project.projectManager}}</td>
+                <td ng-if="!vm.isOpexContract(project)" title="{{project.accountableExecLead}}">{{project.accountableExecLead}}</td>
+                <td ng-if="!vm.isOpexContract(project)" title="{{project.smeLead}}">{{project.smeLead}}</td>
+                <td ng-if="!vm.isOpexContract(project)" title="{{project.projectManager}}">{{project.projectManager}}</td>
                 <td title="{{project.requestorName||project.requestorEmail}}">{{project.requestorName||project.requestorEmail}}</td>
                 <td ng-if="!vm.isOpexContract(project)"><span class="count-chip">{{project.spendRequestCount}}</span></td>
                 <td ng-if="!vm.isOpexContract(project)"><span class="count-chip">{{project.budgetLineCount}}</span></td>
@@ -225,12 +226,13 @@
                     <button
                       class="icon-btn"
                       title="View JIRA details"
+                      ng-if="!vm.isOpexContract(project)"
                       ng-click="vm.openJira(project)"
                     >
                       <i data-lucide="eye"></i></button
                     ><button
                       class="icon-btn"
-                      title="Edit project"
+                      title="{{vm.isOpexContract(project) ? 'Edit OPEX Contract' : 'Edit project'}}"
                       ng-if="vm.can('request')"
                       ng-click="vm.openProject(project)"
                     >
@@ -287,13 +289,13 @@
                       <i data-lucide="table"></i></button
                     ><button
                       class="icon-btn"
-                      title="View project activity"
+                      title="{{vm.isOpexContract(project) ? 'View OPEX Contract activity' : 'View project activity'}}"
                       ng-click="vm.openProjectActivity(project)"
                     >
                       <i data-lucide="activity"></i></button
                     ><button
                       class="icon-btn"
-                      title="Delete project"
+                      title="{{vm.isOpexContract(project) ? 'Delete OPEX Contract' : 'Delete project'}}"
                       ng-if="vm.can('request')&&!project.petCount"
                       ng-click="vm.deleteProject(project)"
                     >
@@ -1200,9 +1202,6 @@
                   ng-readonly="vm.form.isJira"
                   required /></label
               ><label ng-if="!vm.form.isOpexContract">SME Lead<input ng-model="vm.form.smeLead" ng-readonly="vm.form.isJira" /></label
-              ><label ng-if="vm.form.isOpexContract">Accountable Exec Lead<select falcon-select2 data-placeholder="Search user" ng-model="vm.form.accountableExecLead" ng-options="u.displayName as vm.userDirectoryLabel(u) for u in vm.userDirectory" required><option value="">Select user</option></select></label
-              ><label ng-if="vm.form.isOpexContract">Accountable Executive<select falcon-select2 data-placeholder="Search user" ng-model="vm.form.accountableExec" ng-options="u.displayName as vm.userDirectoryLabel(u) for u in vm.userDirectory" required><option value="">Select user</option></select></label
-              ><label ng-if="vm.form.isOpexContract">SME Lead<select falcon-select2 data-placeholder="Search user" ng-model="vm.form.smeLead" ng-options="u.displayName as vm.userDirectoryLabel(u) for u in vm.userDirectory"><option value="">Select user</option></select></label
               ><label ng-if="vm.form.isOpexContract">Platform<select falcon-select2 data-placeholder="Search platform" ng-model="vm.form.platformId" ng-options="pl.platformId as (pl.name + (pl.department ? ' · ' + vm.departmentDisplayName(pl.department) : '')) for pl in vm.platformOptions()" ng-required="!vm.form.isEdit"><option value="">Select platform</option></select></label
               ><label ng-if="vm.form.isOpexContract">Vendor<select falcon-select2 data-placeholder="Search vendor" ng-model="vm.form.vendorId" ng-options="vendor.vendorId as vendor.name for vendor in vm.contractVendorOptions()" ng-required="!vm.form.isEdit"><option value="">Select vendor</option></select></label
               ><div class="full platform-inline-add" ng-if="vm.form.isOpexContract&&(vm.hasRole('Admin')||vm.hasRole('Master'))">

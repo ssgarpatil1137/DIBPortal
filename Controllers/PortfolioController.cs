@@ -901,7 +901,6 @@ namespace DFM.Web.Controllers
                 value.ProjectSize = null;
                 value.ProjectSizingScores = null;
                 value.ProjectManager = null;
-                if (requireRegistrationDetails && (string.IsNullOrWhiteSpace(value.AccountableExecLead) || string.IsNullOrWhiteSpace(value.AccountableExec))) throw new ArgumentException("Select Accountable Exec Lead and Accountable Executive.");
                 if (!value.ProjectId.HasValue)
                 {
                     value.IsJira = false;
