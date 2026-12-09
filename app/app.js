@@ -693,7 +693,7 @@
       vm.money = function (value) {
         var amount = Number(value) || 0;
         var formatted = new Intl.NumberFormat("en-AE", {
-          maximumFractionDigits: 0,
+          maximumFractionDigits: 2,
         }).format(Math.abs(amount));
         return "AED " + (amount < 0 ? "-" : "") + formatted;
       };
