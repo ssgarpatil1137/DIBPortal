@@ -1910,7 +1910,17 @@
         metrics.invoicesOutstanding += invoices.filter(function (invoice) { return ["raised", "outstanding", "received", "in progress", "resubmitted"].indexOf(String(invoice.invoiceStatus || "").toLowerCase()) >= 0; }).length;
         metrics.invoicesSettled += invoices.filter(function (invoice) { return ["settled", "paid"].indexOf(String(invoice.invoiceStatus || "").toLowerCase()) >= 0; }).length;
         var budget = projectBudgetAmount(project);
-        var approvedAmount = pets.filter(function (pet) { return sameStatus(pet.status, "Approved"); }).reduce(function (total, pet) { return total + parseNumericInput(pet.requestedAmount); }, 0);
+        var usageByPet = {};
+        (vm.budgetUsage || []).forEach(function (row) {
+          if (String(budgetUsageValue(row, "projectId")) !== String(project && project.projectId)) return;
+          var petId = budgetUsageValue(row, "petId");
+          if (petId == null || Object.prototype.hasOwnProperty.call(usageByPet, String(petId))) return;
+          usageByPet[String(petId)] = parseNumericInput(budgetUsageValue(row, "petAmount"));
+        });
+        var usagePetIds = Object.keys(usageByPet);
+        var approvedAmount = usagePetIds.length
+          ? usagePetIds.reduce(function (total, petId) { return total + usageByPet[petId]; }, 0)
+          : pets.filter(function (pet) { return sameStatus(pet.status, "Approved"); }).reduce(function (total, pet) { return total + parseNumericInput(pet.requestedAmount); }, 0);
         if (String(project && project.budgetType || "").toUpperCase() === "OPEX") {
           metrics.opexBudget += budget;
           metrics.opexUtilized += approvedAmount;
