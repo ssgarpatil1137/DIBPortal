@@ -4497,6 +4497,34 @@ table td {
 .project-register-table.opex-contract-register-table td:nth-child(3) { width: 250px; }
 .project-register-table.opex-contract-register-table { min-width: 1420px; }
 
+.project-activity-table {
+  width: 100%;
+  min-width: 1000px;
+  table-layout: fixed;
+}
+.project-activity-table th {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+}
+.project-activity-table td {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal;
+  vertical-align: top;
+}
+.project-activity-table th:nth-child(1),
+.project-activity-table td:nth-child(1) { width: 110px; }
+.project-activity-table th:nth-child(2),
+.project-activity-table td:nth-child(2) { width: 160px; }
+.project-activity-table th:nth-child(3),
+.project-activity-table td:nth-child(3) { width: 200px; }
+.project-activity-table th:nth-child(5),
+.project-activity-table td:nth-child(5) { width: 180px; }
+.project-activity-table td:nth-child(1),
+.project-activity-table td:nth-child(5) {
+  white-space: nowrap !important;
+}
+
 .budget-line-pet-grid {
   width: 1751px;
   min-width: 100%;
