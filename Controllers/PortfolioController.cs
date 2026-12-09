@@ -78,7 +78,7 @@ namespace DFM.Web.Controllers
                         CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.Status='Approved' AND (
                                 LOWER(LTRIM(RTRIM(ISNULL(p.RequestorEmail,''))))=LOWER(LTRIM(RTRIM(@user)))
                                 OR LOWER(LTRIM(RTRIM(ISNULL(pet.CreatedBy,''))))=LOWER(LTRIM(RTRIM(@user)))
-                                OR LOWER(LTRIM(RTRIM(ISNULL(pet.ApproverEmail,''))))=LOWER(LTRIM(RTRIM(@user))))
+                                OR LOWER(LTRIM(RTRIM(ISNULL(pet.ApproverEmail,''))))=LOWER(LTRIM(RTRIM(@user)))))
                             OR EXISTS(SELECT 1 FROM dbo.WorkflowHistory wh JOIN dbo.PETRequests pet ON pet.PetId=wh.PetId WHERE pet.ProjectId=p.ProjectId AND pet.Status='Approved' AND wh.ToStatus='Approved'
                                 AND (LOWER(LTRIM(RTRIM(ISNULL(wh.ActionBy,''))))=LOWER(LTRIM(RTRIM(@user))) OR LOWER(LTRIM(RTRIM(ISNULL(wh.OnBehalfOf,''))))=LOWER(LTRIM(RTRIM(@user))))) THEN 1 ELSE 0 END AS bit) HasMyApprovedPet,
                         CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.PETRequests pet WHERE pet.ProjectId=p.ProjectId AND pet.ReviewedUtc IS NOT NULL AND LOWER(LTRIM(RTRIM(ISNULL(pet.ReviewerEmail,''))))=LOWER(LTRIM(RTRIM(@user))))
