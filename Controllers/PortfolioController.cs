@@ -1506,10 +1506,7 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
                 var previousInvoice = value.InvoiceId.HasValue
                     ? Db.Query("SELECT * FROM dbo.Invoices WHERE InvoiceId=@InvoiceId", P("@InvoiceId", value.InvoiceId.Value)).FirstOrDefault()
                     : null;
-                if (!value.InvoiceDate.HasValue)
-                    value.InvoiceDate = previousInvoice != null && previousInvoice["InvoiceDate"] != null
-                        ? Convert.ToDateTime(previousInvoice["InvoiceDate"]).Date
-                        : DateTime.UtcNow.Date;
+                if (!value.InvoiceDate.HasValue) throw new ArgumentException("Invoice date is required.");
                 value.Department = (value.Department ?? "").Trim();
                 if (value.Department.Length > 200) throw new ArgumentException("Department cannot exceed 200 characters.");
                 var status = (value.InvoiceStatus ?? "").Trim();

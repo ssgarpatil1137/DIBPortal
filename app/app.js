@@ -3704,12 +3704,9 @@
             invoiceStatus: vm.isOpexContract(vm.selectedProject) ? "In Progress" : "Raised",
           },
         );
-        if (vm.form.paymentDate)
-          vm.form.paymentDate = new Date(vm.form.paymentDate);
-        if (vm.form.invoiceDate)
-          vm.form.invoiceDate = new Date(vm.form.invoiceDate);
-        if (vm.form.vendorSubmissionDate)
-          vm.form.vendorSubmissionDate = new Date(vm.form.vendorSubmissionDate);
+        ["paymentDate", "invoiceDate", "vendorSubmissionDate"].forEach(function (key) {
+          vm.form[key] = vm.form[key] ? dateInputValue(dateApiValue(vm.form[key])) : null;
+        });
         vm.modal = {
           type: "invoice",
           kicker: "INVOICE REGISTER",
@@ -4020,7 +4017,7 @@
               : kind === "pet"
                 ? "Upload the Excel or CSV, review the rows below, edit any fields, or add PET rows manually before saving."
                 : kind === "contractInvoice"
-                  ? "Use the regular invoice CSV or Excel columns. Budget Line ID is ignored; every imported invoice is linked directly to this OPEX Contract. Status must be In Progress or Paid."
+                  ? "Include an Invoice Date in yyyy-MM-dd format for every row. Budget Line ID is ignored; every imported invoice is linked directly to this OPEX Contract. Status must be In Progress or Paid."
                 : "Use the supplied columns in CSV, XLSX, or XLSM format. Invalid rows are rejected with a row-level reason.",
         };
         vm.uploadFile = null;
@@ -4822,6 +4819,9 @@
           });
           invoicePayload.invoiceStatus = saveAsDraft ? "Draft" : sameStatus(invoicePayload.invoiceStatus, "Draft") ? (directContractInvoice ? "In Progress" : "Raised") : invoicePayload.invoiceStatus;
           invoicePayload.invoiceAmount = parseNumericInput(invoicePayload.invoiceAmount);
+          invoicePayload.invoiceDate = dateApiValue(invoicePayload.invoiceDate);
+          invoicePayload.paymentDate = dateApiValue(invoicePayload.paymentDate);
+          invoicePayload.vendorSubmissionDate = dateApiValue(invoicePayload.vendorSubmissionDate);
           var invoiceProjectId = vm.selectedProject && vm.selectedProject.projectId;
           $http.post("api/portfolio/invoices", invoicePayload).then(function (response) {
             var saved = response.data || {};

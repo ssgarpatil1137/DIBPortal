@@ -242,6 +242,7 @@ namespace DFM.Web.Infrastructure
             RequireAny(headers, "vendorname", new[] { "vendorname", "vendor", "supplier" });
             RequireAny(headers, "invoicenumber", new[] { "invoicenumber", "invoice", "number" });
             RequireAny(headers, "invoiceamount", new[] { "invoiceamount", "amount" });
+            RequireAny(headers, "invoice date", new[] { "invoicedate" });
             Dictionary<string, object> contract = null;
             if (directContractInvoice)
             {
@@ -260,22 +261,28 @@ namespace DFM.Web.Infrastructure
                 var amount = DecimalAny(row, headers, 0, "invoiceamount", "amount");
                 var status = GetAny(row, headers, directContractInvoice ? "In Progress" : "Raised", "invoicestatus", "status");
                 if (directContractInvoice && status == "Raised") status = "In Progress";
-                DateTime paymentDate; object date = DateTime.TryParse(GetAny(row, headers, "", "paymentdate", "date"), CultureInfo.InvariantCulture, DateTimeStyles.None, out paymentDate) ? (object)paymentDate : null;
+                var invoiceDate = DateNullable(row, headers, "invoicedate");
+                if (!invoiceDate.HasValue) throw new ArgumentException("Invoice Date is required and must be a valid date for invoice row " + (index + 1) + ".");
+                var vendorSubmissionDate = DateNullable(row, headers, "vendorsubmissiondate");
+                var paymentDate = DateNullable(row, headers, "paymentdate", "date");
+                var department = GetAny(row, headers, "", "department");
                 if (directContractInvoice)
                 {
                     if (string.IsNullOrWhiteSpace(vendor) || string.IsNullOrWhiteSpace(number) || amount <= 0) throw new ArgumentException("Vendor Name, Invoice Number, and a positive Invoice Amount are required for every OPEX Contract invoice row.");
                     if (status != "In Progress" && status != "Paid") throw new ArgumentException("OPEX Contract invoice status must be In Progress or Paid.");
-                    if (status == "Paid" && date == null) throw new ArgumentException("Payment Date is required for every Paid OPEX Contract invoice row.");
-                    if (status == "In Progress") date = null;
+                    if (status == "Paid" && !paymentDate.HasValue) throw new ArgumentException("Payment Date is required for every Paid OPEX Contract invoice row.");
+                    if (status == "In Progress") paymentDate = null;
                     var total = Db.Query("SELECT ISNULL(SUM(InvoiceAmount),0) Total FROM dbo.Invoices WHERE ProjectId=@ProjectId", P("@ProjectId", parentId)).FirstOrDefault();
                     var budget = contract["ContractBudget"] == null || contract["ContractBudget"] == DBNull.Value ? 0 : Convert.ToDecimal(contract["ContractBudget"]);
                     if (Convert.ToDecimal(total["Total"]) + amount > budget) throw new ArgumentException("OPEX Contract invoice total cannot exceed the Contract Budget.");
-                    Db.Query("EXEC dbo.sp_SaveInvoice NULL,NULL,@vendor,@justification,@gl,@number,@amount,@status,@paymentDate,@user,@project", P("@vendor", vendor), P("@justification", GetAny(row, headers, "", "justification", "description")), P("@gl", GetAny(row, headers, "", "glnumber", "gl")), P("@number", number), P("@amount", amount), P("@status", status), P("@paymentDate", date), P("@user", user), P("@project", parentId));
+                    Db.Query("EXEC dbo.sp_SaveInvoice @Id=NULL,@Line=NULL,@Vendor=@vendor,@Justification=@justification,@Gl=@gl,@Number=@number,@Amount=@amount,@Status=@status,@PaymentDate=@paymentDate,@User=@user,@Project=@project,@InvoiceDate=@invoiceDate,@VendorSubmissionDate=@vendorSubmissionDate,@Department=@department",
+                        P("@vendor", vendor), P("@justification", GetAny(row, headers, "", "justification", "description")), P("@gl", GetAny(row, headers, "", "glnumber", "gl")), P("@number", number), P("@amount", amount), P("@status", status), P("@paymentDate", paymentDate), P("@user", user), P("@project", parentId), P("@invoiceDate", invoiceDate), P("@vendorSubmissionDate", vendorSubmissionDate), P("@department", department));
                 }
                 else
                 {
                     AmountValidation.ValidateInvoiceAmount(lineId, null, amount);
-                    Db.Query("EXEC dbo.sp_SaveInvoice NULL,@line,@vendor,@justification,@gl,@number,@amount,@status,@paymentDate,@user", P("@line", lineId), P("@vendor", vendor), P("@justification", GetAny(row, headers, "", "justification", "description")), P("@gl", GetAny(row, headers, "", "glnumber", "gl")), P("@number", number), P("@amount", amount), P("@status", status), P("@paymentDate", date), P("@user", user));
+                    Db.Query("EXEC dbo.sp_SaveInvoice @Id=NULL,@Line=@line,@Vendor=@vendor,@Justification=@justification,@Gl=@gl,@Number=@number,@Amount=@amount,@Status=@status,@PaymentDate=@paymentDate,@User=@user,@Project=NULL,@InvoiceDate=@invoiceDate,@VendorSubmissionDate=@vendorSubmissionDate,@Department=@department",
+                        P("@line", lineId), P("@vendor", vendor), P("@justification", GetAny(row, headers, "", "justification", "description")), P("@gl", GetAny(row, headers, "", "glnumber", "gl")), P("@number", number), P("@amount", amount), P("@status", status), P("@paymentDate", paymentDate), P("@user", user), P("@invoiceDate", invoiceDate), P("@vendorSubmissionDate", vendorSubmissionDate), P("@department", department));
                 }
                 imported++;
             }
