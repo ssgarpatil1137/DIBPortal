@@ -814,7 +814,7 @@ namespace DFM.Web.Controllers
                 var previousProject = value.ProjectId.HasValue
                     ? Db.Query("SELECT * FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId.Value)).FirstOrDefault()
                     : null;
-                var rows = SaveProjectWithAvailableParameters(value, requiresPet, skipReview);
+                var rows = SaveProjectWithAvailableParameters(value, requiresPet, skipReview, User.Identity.Name);
                 var saved = rows.FirstOrDefault();
                 var projectId = SavedProjectId(saved, value.ProjectId);
                 PersistProjectSizing(projectId, value, User.Identity.Name);
@@ -837,7 +837,7 @@ namespace DFM.Web.Controllers
             return fallback;
         }
 
-        private static List<Dictionary<string, object>> SaveProjectWithAvailableParameters(ProjectRequest value, bool requiresPet, bool skipReview)
+        private static List<Dictionary<string, object>> SaveProjectWithAvailableParameters(ProjectRequest value, bool requiresPet, bool skipReview, string userEmail)
         {
             var availableParameters = new HashSet<string>(
                 Db.Query("SELECT name ParameterName FROM sys.parameters WHERE object_id=OBJECT_ID(N'dbo.sp_SaveProject')")
@@ -871,7 +871,7 @@ namespace DFM.Web.Controllers
             addParameter("@BudgetSource", value.BudgetSourceId);
             addParameter("@RequiresPet", requiresPet);
             addParameter("@SkipReview", skipReview);
-            addParameter("@User", User.Identity.Name);
+            addParameter("@User", userEmail);
             addParameter("@SaveAsDraft", value.SaveAsDraft);
             return Db.Query("EXEC dbo.sp_SaveProject " + string.Join(",", arguments), parameters.ToArray());
         }
