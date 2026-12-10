@@ -1857,11 +1857,15 @@
         return project && project.requiresPet !== false && (!project.budgetType || !project.budgetSourceId);
       }
       function validatePetBudgetSelection(project) {
-        if (!projectNeedsBudgetSelection(project || vm.selectedProject)) return true;
+        if (!projectNeedsBudgetSelection(project || vm.selectedProject)) {
+          if (vm.form) vm.form.showBudgetSelectionErrors = false;
+          return true;
+        }
         if (!vm.form || !vm.form.budgetType || !vm.form.budgetSourceId) {
-          noticeError("Select CAPEX or OPEX and a budget source before adding PET for this project.");
+          if (vm.form) vm.form.showBudgetSelectionErrors = true;
           return false;
         }
+        vm.form.showBudgetSelectionErrors = false;
         return true;
       }
       function applyProjectBudgetSelection(project) {
@@ -3466,7 +3470,7 @@
       vm.openPetAssignment = function (project, pet) {
         vm.selectedProject = project;
         vm.selectedPet = pet;
-        vm.form = { reviewerEmail: pet.reviewerEmail || "", approverEmail: pet.approverEmail || "" };
+        vm.form = { reviewerEmail: pet.reviewerEmail || "", approverEmail: pet.approverEmail || "", showAssignmentErrors: false };
         vm.modal = { type: "petAssignment", kicker: "WORKFLOW ASSIGNMENT", title: "Edit reviewer and approver", submit: "Save assignment" };
         loadUserDirectory().then(function () { defaultPetAssignments(project); });
         redraw();
@@ -3489,6 +3493,10 @@
             reviewRequired: !project.skipReview && !vm.isOpexContract(project),
             approvalRequired: true,
           });
+        vm.form.showAssignmentErrors = false;
+        vm.form.showBudgetSelectionErrors = false;
+        vm.form.showPetLinesError = false;
+        vm.form.showCommentsError = false;
         if (pet) {
           vm.form.petId = vm.form.petId || pet.petId || pet.PetId;
           vm.form.projectId = vm.form.projectId || project.projectId;
@@ -3518,6 +3526,7 @@
         redraw();
       }
       vm.petVendorOnly = function () { return false; };
+      vm.petCommentsMissing = function () { return !String(vm.form && vm.form.comments || "").trim(); };
       vm.openSpend = function (pet) {
         vm.selectedPet = pet;
         vm.selectedProject = vm.projects.filter(function (project) { return project.pets.indexOf(pet) >= 0; })[0];
@@ -4457,7 +4466,9 @@
         if (type === "user") { vm.saveManagedUser(); return; }
         if (type === "upload" && vm.modal.kind === "nonProject") { saveNonProjectOpexUpload(); return; }
         if (type === "petAssignment") {
-          if (!vm.form.reviewerEmail || !vm.form.approverEmail) { noticeError("Select both reviewer and approver."); return; }
+          vm.form.showAssignmentErrors = true;
+          if (!vm.form.reviewerEmail || !vm.form.approverEmail) return;
+          vm.form.showAssignmentErrors = false;
           if (vm.demo) { vm.selectedPet.reviewerEmail = vm.form.reviewerEmail; vm.selectedPet.approverEmail = vm.form.approverEmail; vm.close(); return; }
           $http.post("api/portfolio/pets/" + vm.selectedPet.petId + "/assignment", vm.form).then(function () {
             notice("Workflow assignment updated");
@@ -4589,12 +4600,14 @@
             });
             return;
           }
-          if (!saveAsDraft && vm.form.status === "Sent Back" && !String(vm.form.comments || "").trim()) { noticeError("Requester comments / amendment notes are required before resubmitting."); return; }
-          if (!saveAsDraft && !vm.selectedPet && !(vm.uploadPreview || []).length) { noticeError("Upload Excel rows or add a PET row before saving."); return; }
+          if (!saveAsDraft && vm.form.status === "Sent Back" && vm.petCommentsMissing()) { vm.form.showCommentsError = true; return; }
+          vm.form.showCommentsError = false;
+          if (!saveAsDraft && !vm.selectedPet && !(vm.uploadPreview || []).length) { vm.form.showPetLinesError = true; return; }
+          vm.form.showPetLinesError = false;
           if ((vm.uploadPreview || []).length && !validatePetUploadRows()) return;
           if ((vm.uploadPreview || []).length) vm.form.requestedAmount = vm.petUploadTotal;
-          if (!saveAsDraft && vm.form.reviewRequired && !vm.form.reviewerEmail) { noticeError("Select a reviewer, or assign the project's Accountable Exec Lead to an active Reviewer."); return; }
-          if (!saveAsDraft && vm.form.approvalRequired && !vm.form.approverEmail) { noticeError("Select an approver, or assign the project's Accountable Executive to an active Approver."); return; }
+          vm.form.showAssignmentErrors = !saveAsDraft && ((vm.form.reviewRequired && !vm.form.reviewerEmail) || (vm.form.approvalRequired && !vm.form.approverEmail));
+          if (vm.form.showAssignmentErrors) return;
           if (!saveAsDraft && !validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
           var supportingDocument = vm.uploadFile;
           var petPayload = {

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=57" />
+    <link rel="stylesheet" href="app/styles.css?v=58" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -1403,8 +1403,8 @@
                 <div><small>Project</small><strong>{{vm.selectedProject.projectName}}</strong></div>
                 <div><small>PET Reference</small><strong>{{vm.selectedPet.code}}</strong></div>
               </div>
-              <label>Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" required><option value="">Select reviewer</option></select></label>
-              <label>Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" required><option value="">Select approver</option></select></label>
+              <label ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.reviewerEmail}">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" aria-describedby="pet-assignment-reviewer-error"><option value="">Select reviewer</option></select><span id="pet-assignment-reviewer-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.reviewerEmail" role="alert">Select a reviewer.</span></label>
+              <label ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.approverEmail}">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" aria-describedby="pet-assignment-approver-error"><option value="">Select approver</option></select><span id="pet-assignment-approver-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.approverEmail" role="alert">Select an approver.</span></label>
             </div>
             <div ng-if="vm.modal.type==='pet'" class="form-grid">
               <h3 class="form-section-title full">{{vm.isOpexContract(vm.selectedProject)?'OPEX Contract context':'Project context'}}</h3>
@@ -1420,10 +1420,11 @@
               </div>
               <div class="full form-grid compact-grid" ng-if="!vm.selectedProject.budgetType||!vm.selectedProject.budgetSourceId">
                 <h3 class="form-section-title full">Budget selection</h3>
-                <label>Budget type<select ng-model="vm.form.budgetType" ng-change="vm.form.budgetSourceId=null" required><option value="">Select</option><option ng-if="!vm.isOpexContract(vm.selectedProject)">CAPEX</option><option>OPEX</option></select></label>
-                <label>Budget source<select falcon-select2 data-placeholder="Search budget source" ng-model="vm.form.budgetSourceId" ng-options="b.budgetSourceId as (b.externalId+' · '+b.description+' · '+vm.money(b.availableBudget)+' remaining') for b in vm.budgets | filter:{budgetType:vm.form.budgetType}" required><option value="">Select budget source</option></select></label>
+                <label ng-class="{'required-missing':vm.form.showBudgetSelectionErrors&&!vm.form.budgetType}">Budget type<select ng-model="vm.form.budgetType" ng-change="vm.form.budgetSourceId=null"><option value="">Select</option><option ng-if="!vm.isOpexContract(vm.selectedProject)">CAPEX</option><option>OPEX</option></select><span class="field-validation-message" ng-if="vm.form.showBudgetSelectionErrors&&!vm.form.budgetType" role="alert">Select a budget type.</span></label>
+                <label ng-class="{'required-missing':vm.form.showBudgetSelectionErrors&&!vm.form.budgetSourceId}">Budget source<select falcon-select2 data-placeholder="Search budget source" ng-model="vm.form.budgetSourceId" ng-options="b.budgetSourceId as (b.externalId+' · '+b.description+' · '+vm.money(b.availableBudget)+' remaining') for b in vm.budgets | filter:{budgetType:vm.form.budgetType}" aria-describedby="pet-budget-source-error"><option value="">Select budget source</option></select><span id="pet-budget-source-error" class="field-validation-message" ng-if="vm.form.showBudgetSelectionErrors&&!vm.form.budgetSourceId" role="alert">Select a budget source.</span></label>
               </div>
               <h3 class="form-section-title full" ng-if="!vm.petVendorOnly()">PET lines</h3>
+              <p class="full field-validation-message" ng-if="vm.form.showPetLinesError" role="alert">Upload Excel rows or add a PET row before submitting.</p>
               <div class="full pet-upload-workspace" ng-if="!vm.petVendorOnly()">
                 <div class="head-actions" style="justify-content:space-between">
                   <label class="file-field pet-excel-field"
@@ -1449,8 +1450,8 @@
               <h3 class="form-section-title full">Submission details</h3>
               <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Draft'||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.reviewRequired" />Review required</label>
               <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Draft'||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.approvalRequired" />Approval required</label>
-              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.reviewRequired">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" required><option value="">Select reviewer</option></select></label>
-              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.approvalRequired">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" required><option value="">Select approver</option></select></label>
+              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.reviewRequired" ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.reviewerEmail}">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" aria-describedby="pet-reviewer-error"><option value="">Select reviewer</option></select><span id="pet-reviewer-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.reviewerEmail" role="alert">Select a reviewer, or assign the project's Accountable Exec Lead to an active Reviewer.</span></label>
+              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.approvalRequired" ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.approverEmail}">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" aria-describedby="pet-approver-error"><option value="">Select approver</option></select><span id="pet-approver-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.approverEmail" role="alert">Select an approver, or assign the project's Accountable Executive to an active Approver.</span></label>
               <p class="full form-hint" ng-if="!vm.isOpexContract(vm.selectedProject)&&!vm.form.approvalRequired">Reviewer approval will finalize the PET. If review is also skipped, it will be approved on save.</p>
               <p class="full form-hint" ng-if="vm.isOpexContract(vm.selectedProject)">OPEX Contract: this PET is approved on save. No review or approval is required.</p>
               <div class="full pet-upload-workspace" ng-if="vm.petVendorOnly()">
@@ -1466,12 +1467,11 @@
                 </div>
                 <div class="empty" ng-if="!vm.uploadPreview.length"><i data-lucide="list-tree"></i><strong>No PET lines available.</strong></div>
               </div>
-              <label class="full" ng-if="vm.form.status==='Sent Back'"
+              <label class="full" ng-if="vm.form.status==='Sent Back'" ng-class="{'required-missing':vm.form.showCommentsError&&vm.petCommentsMissing()}"
                 >Requester comments / amendment notes<textarea
                   ng-model="vm.form.comments"
                   rows="4"
-                  required
-                ></textarea></label
+                ></textarea><span class="field-validation-message" ng-if="vm.form.showCommentsError&&vm.petCommentsMissing()" role="alert">Requester comments / amendment notes are required before resubmitting.</span></label
               >
               <div class="full detail-grid" style="grid-template-columns:1fr 1fr">
                 <div><small>Total budget</small><strong>{{vm.money(vm.projectBudgetAmount(vm.selectedProject))}}</strong></div>
@@ -2257,6 +2257,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=71"></script>
+    <script src="app/app.js?v=72"></script>
   </body>
 </html>
