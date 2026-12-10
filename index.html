@@ -163,7 +163,7 @@
                 ng-change="vm.updateView()"
                 placeholder="{{vm.tab==='portfolio'?'Search ID, project, owner':'Search contract, initiative, vendor'}}" /></label
               ><select ng-model="vm.statusFilter" ng-change="vm.updateView()">
-              <option value="">All statuses</option>
+              <option value="">All Status</option>
               <option>Draft</option>
               <option>Active</option>
               <option>Registered</option>
@@ -172,7 +172,7 @@
               <option>Approved</option>
                             <option>Rejected</option>
                             <option>Sent Back</option>
-            </select><select ng-if="vm.tab==='portfolio'" ng-model="vm.viewFilter" ng-change="vm.updateView()"><option value="all">All requests</option><option value="my">My requests</option><option value="pendingReview">Pending my review</option><option value="pendingApproval">Pending my approval</option><option value="approved">My approved requests</option><option value="reviewed">My reviewed requests</option><option value="jira">JIRA requests</option><option value="nonJira">Non-JIRA requests</option></select><select ng-if="vm.tab==='opexContracts'" ng-model="vm.contractYearFilter" ng-change="vm.updateView()"><option value="">All contract years</option><option ng-repeat="year in vm.contractYearOptions track by year" value="{{year}}">{{year}}</option></select>
+            </select><select ng-if="vm.tab==='portfolio'" ng-model="vm.viewFilter" ng-change="vm.updateView()"><option value="all">All requests</option><option value="my">My requests</option><option value="pendingReview">Pending Review</option><option value="pendingApproval">Pending Approval</option><option value="approved">Approved Requests</option><option value="reviewed">Reviewed Requests</option><option value="jira">JIRA requests</option><option value="nonJira">Non-JIRA requests</option></select><select ng-if="vm.tab==='opexContracts'" ng-model="vm.contractYearFilter" ng-change="vm.updateView()"><option value="">All contract years</option><option ng-repeat="year in vm.contractYearOptions track by year" value="{{year}}">{{year}}</option></select>
           </div>
         </div>
         <div ng-repeat="group in vm.projectGroups track by group.key">
@@ -1091,7 +1091,7 @@
         <div class="report-data-view" ng-if="vm.reportSection==='contract-register'">
           <div class="section-bar report-project-bar report-register-bar">
             <div><h2>Contract register</h2><span>{{vm.contractReportFilteredCount}} contracts in view</span></div>
-            <div class="filters"><label class="search"><i data-lucide="search"></i><input ng-model="vm.contractReportSearch" ng-change="vm.updateContractRegisterView()" placeholder="Search contract, vendor, platform, department" aria-label="Search contracts" /></label><select ng-model="vm.contractReportStatusFilter" ng-change="vm.updateContractRegisterView()" aria-label="Filter contract status"><option value="">All statuses</option><option value="active">Active</option><option value="Open">Open</option><option value="Closed">Closed</option><option value="expired">Expired and open</option></select><select ng-model="vm.reportProjectDepartmentFilter" ng-options="department as department for department in vm.reportDepartmentOptions" ng-change="vm.updateReportProjectView()" aria-label="Filter contracts by department"><option value="">All departments</option></select></div>
+            <div class="filters"><label class="search"><i data-lucide="search"></i><input ng-model="vm.contractReportSearch" ng-change="vm.updateContractRegisterView()" placeholder="Search contract, vendor, platform, department" aria-label="Search contracts" /></label><select ng-model="vm.contractReportStatusFilter" ng-change="vm.updateContractRegisterView()" aria-label="Filter contract status"><option value="">All Status</option><option value="active">Active</option><option value="Open">Open</option><option value="Closed">Closed</option><option value="expired">Expired and open</option></select><select ng-model="vm.reportProjectDepartmentFilter" ng-options="department as department for department in vm.reportDepartmentOptions" ng-change="vm.updateReportProjectView()" aria-label="Filter contracts by department"><option value="">All departments</option></select></div>
           </div>
           <div class="table-scroll">
             <table class="data-table projects contract-register-table">
@@ -1113,7 +1113,7 @@
             <div><h2>Project details</h2><span>{{vm.reportProjectFilteredCount}} projects in view</span></div>
             <div class="filters">
               <label class="search"><i data-lucide="search"></i><input ng-model="vm.reportProjectSearch" ng-change="vm.updateReportProjectView()" placeholder="Search ID, project, owner" aria-label="Search projects" /></label>
-              <select ng-model="vm.reportProjectStatusFilter" ng-change="vm.updateReportProjectView()" aria-label="Filter project status"><option value="">All statuses</option><option>Active</option><option>Registered</option><option>Pending Review</option><option>Pending Approval</option><option>Approved</option><option>Rejected</option><option>Sent Back</option></select>
+              <select ng-model="vm.reportProjectStatusFilter" ng-change="vm.updateReportProjectView()" aria-label="Filter project status"><option value="">All Status</option><option>Active</option><option>Registered</option><option>Pending Review</option><option>Pending Approval</option><option>Approved</option><option>Rejected</option><option>Sent Back</option></select>
               <select ng-model="vm.reportProjectBudgetTypeFilter" ng-change="vm.updateReportProjectView()" aria-label="Filter budget type"><option value="">All budget types</option><option value="CAPEX">CAPEX</option><option value="OPEX">OPEX</option></select>
               <select ng-model="vm.reportProjectPlatformFilter" ng-change="vm.updateReportProjectView()" aria-label="Filter platform"><option value="">All platforms</option><option ng-repeat="platform in vm.reportPlatformOptions track by platform.platformId" value="{{platform.platformId}}">{{platform.name}}</option><option value="none">OPEX Contract - no platform</option></select>
               <select ng-model="vm.reportProjectDepartmentFilter" ng-options="department as department for department in vm.reportDepartmentOptions" ng-change="vm.updateReportProjectView()" aria-label="Filter projects by department"><option value="">All departments</option></select>
@@ -1193,6 +1193,7 @@
                 </div></label
               ><label ng-if="vm.form.isJira" class="full"
                 >JIRA ID<select falcon-select2 data-placeholder="Search JIRA ID or project name"
+                 close-after-select="true"
                   ng-model="vm.form.jiraKey"
                   ng-change="vm.pickJira()"
                   ng-disabled="vm.form.isEdit"
@@ -2257,6 +2258,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=72"></script>
+    <script src="app/app.js?v=73"></script>
   </body>
 </html>

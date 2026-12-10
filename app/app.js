@@ -7,6 +7,10 @@
         restrict: "A",
         require: "ngModel",
         link: function (scope, element, attributes, ngModel) {
+          var closeAfterSelection = function () {
+            if (element.data("select2")) element.select2("close");
+          };
+          if (attributes.closeAfterSelect === "true") element.on("select2:select", closeAfterSelection);
           $timeout(function () {
             element.select2({ width: "100%", placeholder: attributes.placeholder || "Select an option", allowClear: true });
           }, 0, false);
@@ -14,7 +18,10 @@
           // ngModel (translating ng-options "as" values correctly); do not also set the view value
           // from element.val() here - for ng-options selects that raw DOM value is an internal index,
           // not the real bound value, and overwriting ngModel with it corrupted budgetSourceId.
-          scope.$on("$destroy", function () { if (element.data("select2")) element.select2("destroy"); });
+          scope.$on("$destroy", function () {
+            if (attributes.closeAfterSelect === "true") element.off("select2:select", closeAfterSelection);
+            if (element.data("select2")) element.select2("destroy");
+          });
         },
       };
     })
@@ -2869,7 +2876,7 @@
         });
       };
       vm.updateView = function (keepPage) {
-        var query = vm.search.toLowerCase();
+        var query = String(vm.search || "").trim().toLowerCase();
         var currentEmail = (vm.session && vm.session.email || "").toLowerCase();
         var contractsPage = vm.tab === "opexContracts";
         var filtered = vm.projects.filter(function (p) {
@@ -2891,8 +2898,9 @@
             viewMatch &&
             statusMatch &&
             (contractsPage ? (!vm.contractYearFilter || p.contractYear === vm.contractYearFilter) : true) &&
-            (!query ||
-              [
+            (!query || [
+                vm.projectDisplayId(p),
+                p.projectId,
                 p.projectCode,
                 p.jiraKey,
                 p.projectName,
@@ -2903,9 +2911,9 @@
                 p.contractNumber,
                 p.contractYear,
               ]
-                .join(" ")
-                .toLowerCase()
-                .indexOf(query) >= 0)
+              .map(function (value) { return String(value == null ? "" : value).trim().toLowerCase(); })
+              .join(" ")
+              .indexOf(query) >= 0)
           );
         });
         vm.contractYearOptions = (vm.projects || []).filter(vm.isOpexContract).map(function (project) { return project.contractYear; }).filter(function (year, index, years) { return year && years.indexOf(year) === index; }).sort().reverse();
