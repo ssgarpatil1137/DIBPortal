@@ -5156,6 +5156,40 @@
       function refreshIcons() {
         if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 1.8 } });
       }
+      var iconRefreshScheduled = false;
+      function scheduleIconRefresh() {
+        if (iconRefreshScheduled) return;
+        iconRefreshScheduled = true;
+        var refresh = function () {
+          iconRefreshScheduled = false;
+          refreshIcons();
+        };
+        if (window.requestAnimationFrame) window.requestAnimationFrame(refresh);
+        else $timeout(refresh, 0, false);
+      }
+      function hasLucidePlaceholder(node) {
+        if (!node || node.nodeType !== 1) return false;
+        if (String(node.tagName).toLowerCase() === "i" && node.hasAttribute("data-lucide")) return true;
+        return !!(node.querySelector && node.querySelector("i[data-lucide]"));
+      }
+      if (window.MutationObserver && document.body) {
+        var lucideObserver = new window.MutationObserver(function (records) {
+          for (var recordIndex = 0; recordIndex < records.length; recordIndex++) {
+            var record = records[recordIndex];
+            if (record.type === "attributes" && hasLucidePlaceholder(record.target)) {
+              scheduleIconRefresh();
+              return;
+            }
+            for (var nodeIndex = 0; nodeIndex < record.addedNodes.length; nodeIndex++) {
+              if (hasLucidePlaceholder(record.addedNodes[nodeIndex])) {
+                scheduleIconRefresh();
+                return;
+              }
+            }
+          }
+        });
+        lucideObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-lucide"] });
+      }
       function loadDashboard() {
         return $http.get("api/portfolio/dashboard", { params: { _: Date.now() } }).then(function (response) {
           var data = response.data || {};

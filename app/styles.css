@@ -4536,6 +4536,8 @@ table td {
 .project-activity-table th {
   white-space: nowrap !important;
   overflow-wrap: normal !important;
+  font-size: 11px;
+  line-height: 1.25;
 }
 .project-activity-table td {
   white-space: normal !important;
@@ -4544,15 +4546,14 @@ table td {
   vertical-align: top;
 }
 .project-activity-table th:nth-child(1),
-.project-activity-table td:nth-child(1) { width: 110px; }
+.project-activity-table td:nth-child(1) { width: 160px; }
 .project-activity-table th:nth-child(2),
-.project-activity-table td:nth-child(2) { width: 160px; }
+.project-activity-table td:nth-child(2) { width: 130px; }
 .project-activity-table th:nth-child(3),
-.project-activity-table td:nth-child(3) { width: 200px; }
-.project-activity-table th:nth-child(5),
-.project-activity-table td:nth-child(5) { width: 180px; }
-.project-activity-table td:nth-child(1),
-.project-activity-table td:nth-child(5) {
+.project-activity-table td:nth-child(3) { width: 190px; }
+.project-activity-table th:nth-child(4),
+.project-activity-table td:nth-child(4) { width: 230px; }
+.project-activity-table td:nth-child(1) {
   white-space: nowrap !important;
 }
 
