@@ -5223,22 +5223,47 @@
         return label.replace(/\s*\*\s*$/, "");
       }
       function addRequiredIndicator(owner, control) {
+        if (directRequiredIndicator(owner)) return;
         var children = owner.children || [];
-        for (var childIndex = 0; childIndex < children.length; childIndex++) {
-          if (children[childIndex].classList && children[childIndex].classList.contains("required-indicator") && children[childIndex].getAttribute("data-required-indicator") === "true") return;
-        }
         var indicator = document.createElement("span");
         indicator.className = "required-indicator";
         indicator.setAttribute("data-required-indicator", "true");
         indicator.setAttribute("aria-hidden", "true");
         indicator.textContent = " *";
-        if (String(owner.tagName).toLowerCase() === "label" && control.parentNode) control.parentNode.insertBefore(indicator, control);
-        else owner.appendChild(indicator);
+        if (String(owner.tagName).toLowerCase() === "label") {
+          var heading = null;
+          for (var headingIndex = 0; headingIndex < children.length; headingIndex++) {
+            if (children[headingIndex].classList && children[headingIndex].classList.contains("required-label-heading")) {
+              heading = children[headingIndex];
+              break;
+            }
+          }
+          if (!heading) {
+            heading = document.createElement("span");
+            heading.className = "required-label-heading";
+            var boundary = control;
+            while (boundary && boundary.parentNode !== owner) boundary = boundary.parentNode;
+            var node = owner.firstChild;
+            while (node && node !== boundary) {
+              var next = node.nextSibling;
+              var tagName = node.nodeType === 1 ? String(node.tagName).toLowerCase() : "";
+              if (node.nodeType === 3 || /^(span|small|strong|em|b|i)$/.test(tagName)) heading.appendChild(node);
+              node = next;
+            }
+            if (boundary) owner.insertBefore(heading, boundary);
+            else owner.insertBefore(heading, owner.firstChild);
+          }
+          heading.appendChild(indicator);
+        } else owner.appendChild(indicator);
       }
       function directRequiredIndicator(owner) {
         var children = owner.children || [];
         for (var childIndex = 0; childIndex < children.length; childIndex++) {
           if (children[childIndex].classList && children[childIndex].classList.contains("required-indicator") && children[childIndex].getAttribute("data-required-indicator") === "true") return children[childIndex];
+          if (children[childIndex].classList && children[childIndex].classList.contains("required-label-heading")) {
+            var headingIndicators = children[childIndex].querySelectorAll(".required-indicator[data-required-indicator='true']");
+            if (headingIndicators.length) return headingIndicators[0];
+          }
         }
         return null;
       }
@@ -5273,7 +5298,7 @@
           });
           Array.prototype.forEach.call(form.querySelectorAll("label"), function (label) {
             var indicator = directRequiredIndicator(label);
-            if (indicator && requiredLabels.indexOf(label) < 0) label.removeChild(indicator);
+            if (indicator && requiredLabels.indexOf(label) < 0 && indicator.parentNode) indicator.parentNode.removeChild(indicator);
           });
           Array.prototype.forEach.call(form.querySelectorAll("th"), function (header) {
             var indicator = directRequiredIndicator(header);
@@ -5285,14 +5310,14 @@
                 var headerRow = table && table.querySelector("thead tr");
                 if (headerRow && headerRow.cells[cell.cellIndex] === header) isRequiredHeader = true;
               });
-              if (!isRequiredHeader) header.removeChild(indicator);
+              if (!isRequiredHeader && indicator.parentNode) indicator.parentNode.removeChild(indicator);
             } else if (indicator && !requiredHeaders.length) {
-              header.removeChild(indicator);
+              if (indicator.parentNode) indicator.parentNode.removeChild(indicator);
             }
           });
           Array.prototype.forEach.call(form.querySelectorAll(".upload-zone h3"), function (heading) {
             var indicator = directRequiredIndicator(heading);
-            if (indicator && requiredUploadHeadings.indexOf(heading) < 0) heading.removeChild(indicator);
+            if (indicator && requiredUploadHeadings.indexOf(heading) < 0 && indicator.parentNode) indicator.parentNode.removeChild(indicator);
           });
         });
       }

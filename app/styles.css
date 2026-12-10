@@ -1158,6 +1158,11 @@ dd {
 .required-indicator {
   color: var(--red);
   font-weight: 800;
+  white-space: nowrap;
+}
+.required-label-heading {
+  display: block;
+  min-width: 0;
 }
 .required-group-indicator {
   font-size: 1em;
@@ -1192,6 +1197,7 @@ textarea.required-invalid {
 }
 .field-validation-message {
   display: block;
+  width: 100%;
   margin-top: 5px;
   color: var(--red);
   font-size: 11px;
