@@ -2126,9 +2126,9 @@
               </div>
               <div class="table-scroll" ng-if="!vm.projectActivityLoading&&!vm.projectActivityError&&vm.projectActivity.length">
                 <table class="nested project-activity-table">
-                  <thead><tr><th>Action</th><th>Record</th><th>By</th><th>Details</th><th>Timestamp</th></tr></thead>
+                  <thead><tr><th>Timestamp</th><th>Action</th><th>Record</th><th>By</th><th>Details</th></tr></thead>
                   <tbody>
-                    <tr ng-repeat="entry in vm.projectActivity track by $index"><td>{{entry.actionName==='Create'||entry.actionName==='Created'?'Added':entry.actionName==='Update'?'Modified':entry.actionName==='Delete'?'Deleted':entry.actionName||'—'}}</td><td>{{entry.entityType}} #{{entry.entityId}}</td><td>{{entry.userEmail||'—'}}</td><td>{{entry.detail||'—'}}</td><td>{{entry.actionUtc?(entry.actionUtc|date:'dd-MMM-yyyy HH:mm:ss'):'—'}}</td></tr>
+                    <tr ng-repeat="entry in vm.projectActivity track by $index"><td>{{entry.actionUtc?(entry.actionUtc|date:'dd-MMM-yyyy HH:mm:ss'):'—'}}</td><td>{{entry.actionName==='Create'||entry.actionName==='Created'?'Added':entry.actionName==='Update'?'Modified':entry.actionName==='Delete'?'Deleted':entry.actionName||'—'}}</td><td>{{entry.entityType}} #{{entry.entityId}}</td><td>{{entry.userEmail||'—'}}</td><td>{{entry.detail||'—'}}</td></tr>
                   </tbody>
                 </table>
               </div>
