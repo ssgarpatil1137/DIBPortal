@@ -4593,8 +4593,8 @@
           if (!saveAsDraft && !vm.selectedPet && !(vm.uploadPreview || []).length) { noticeError("Upload Excel rows or add a PET row before saving."); return; }
           if ((vm.uploadPreview || []).length && !validatePetUploadRows()) return;
           if ((vm.uploadPreview || []).length) vm.form.requestedAmount = vm.petUploadTotal;
-          if (!saveAsDraft && vm.form.reviewRequired && !vm.form.reviewerEmail) { noticeError("Select a reviewer."); return; }
-          if (!saveAsDraft && vm.form.approvalRequired && !vm.form.approverEmail) { noticeError("Select an approver."); return; }
+          if (!saveAsDraft && vm.form.reviewRequired && !vm.form.reviewerEmail) { noticeError("Select a reviewer, or assign the project's Accountable Exec Lead to an active Reviewer."); return; }
+          if (!saveAsDraft && vm.form.approvalRequired && !vm.form.approverEmail) { noticeError("Select an approver, or assign the project's Accountable Executive to an active Approver."); return; }
           if (!saveAsDraft && !validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
           var supportingDocument = vm.uploadFile;
           var petPayload = {

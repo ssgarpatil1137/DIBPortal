@@ -1114,7 +1114,6 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                 if (value.SaveAsDraft && value.PetId.HasValue &&
                     !Db.Query("SELECT PetId FROM dbo.PETRequests WHERE PetId=@PetId AND Status='Draft'", P("@PetId", value.PetId)).Any())
                     return BadRequest("Only a new or existing draft PET can be saved as draft.");
-                EnsureProjectBudgetSelection(value);
                 Dictionary<string, object> previousPet = null;
                 if (value.PetId.HasValue)
                 {
@@ -1123,6 +1122,8 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                     var existingStatus = Convert.ToString(previousPet["Status"]).Trim();
                     if (!EditablePetStatus(existingStatus)) return BadRequest("PET requests can be edited only while Draft, Pending Review, or Sent Back.");
                 }
+                if (!value.SaveAsDraft) PreparePetAssignments(value, previousPet);
+                EnsureProjectBudgetSelection(value);
                 if (value.SpendItems != null && value.SpendItems.Count > 0)
                 {
                     foreach (var item in value.SpendItems) ValidatePetRequiredDropdowns(item);
@@ -1172,6 +1173,61 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
             RecordAudit("PETRequest", petId, "Assignment", actor, "Reviewer=" + (nextReviewer ?? "") + "; Approver=" + (nextApprover ?? ""),
                 new { ReviewerEmail = current["ReviewerEmail"], ApproverEmail = current["ApproverEmail"], ReviewRequired = current["ReviewRequired"], SkipApproval = current["SkipApproval"] },
                 new { ReviewerEmail = nextReviewer, ApproverEmail = nextApprover, ReviewRequired = needsReview, SkipApproval = !needsApproval });
+        }
+
+        private static void PreparePetAssignments(PetRequest value, Dictionary<string, object> previousPet)
+        {
+            var project = Db.Query("SELECT AccountableExecLead,AccountableExec,SkipReview,RequiresPet,Status FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId)).FirstOrDefault();
+            if (project == null) throw new ArgumentException("Project was not found.");
+            if (!Convert.ToBoolean(project["RequiresPet"])) throw new ArgumentException("This project does not require PET registration.");
+            if (string.Equals(Convert.ToString(project["Status"]), "Draft", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Complete the project registration before submitting a PET.");
+
+            var priorReviewRequired = previousPet == null || previousPet["ReviewRequired"] == null || previousPet["ReviewRequired"] == DBNull.Value
+                ? (bool?)null
+                : Convert.ToBoolean(previousPet["ReviewRequired"]);
+            var priorSkipApproval = previousPet == null || previousPet["SkipApproval"] == null || previousPet["SkipApproval"] == DBNull.Value
+                ? (bool?)null
+                : Convert.ToBoolean(previousPet["SkipApproval"]);
+            var projectSkipsReview = project["SkipReview"] != null && project["SkipReview"] != DBNull.Value && Convert.ToBoolean(project["SkipReview"]);
+            var needsReview = value.ReviewRequired ?? priorReviewRequired ?? !projectSkipsReview;
+            var needsApproval = !(value.SkipApproval ?? priorSkipApproval ?? false);
+            var reviewer = string.IsNullOrWhiteSpace(value.ReviewerEmail)
+                ? previousPet == null ? null : Convert.ToString(previousPet["ReviewerEmail"])
+                : value.ReviewerEmail.Trim();
+            var approver = string.IsNullOrWhiteSpace(value.ApproverEmail)
+                ? previousPet == null ? null : Convert.ToString(previousPet["ApproverEmail"])
+                : value.ApproverEmail.Trim();
+
+            if (needsReview && string.IsNullOrWhiteSpace(reviewer))
+                reviewer = ProjectAssignmentEmail(Convert.ToString(project["AccountableExecLead"]), "Reviewer");
+            if (needsApproval && string.IsNullOrWhiteSpace(approver))
+                approver = ProjectAssignmentEmail(Convert.ToString(project["AccountableExec"]), "Approver");
+
+            if (needsReview)
+            {
+                if (string.IsNullOrWhiteSpace(reviewer)) throw new ArgumentException("Select a reviewer, or assign the project's Accountable Exec Lead to an active Reviewer.");
+                ValidateAssignmentUser(reviewer, "Reviewer");
+            }
+            if (needsApproval)
+            {
+                if (string.IsNullOrWhiteSpace(approver)) throw new ArgumentException("Select an approver, or assign the project's Accountable Executive to an active Approver.");
+                ValidateAssignmentUser(approver, "Approver");
+            }
+
+            value.ReviewerEmail = needsReview ? reviewer : null;
+            value.ApproverEmail = needsApproval ? approver : null;
+        }
+
+        private static string ProjectAssignmentEmail(string displayName, string role)
+        {
+            if (string.IsNullOrWhiteSpace(displayName)) return null;
+            var assignedUser = Db.Query(@"SELECT TOP 1 u.Email FROM dbo.Users u
+                JOIN dbo.UserRoles ur ON ur.UserId=u.UserId JOIN dbo.Roles r ON r.RoleId=ur.RoleId
+                WHERE u.IsActive=1 AND u.PortalAccess=1 AND r.Name=@Role
+                  AND LOWER(LTRIM(RTRIM(u.DisplayName)))=LOWER(LTRIM(RTRIM(@DisplayName)))
+                ORDER BY u.Email", P("@Role", role), P("@DisplayName", displayName)).FirstOrDefault();
+            return assignedUser == null ? null : Convert.ToString(assignedUser["Email"]);
         }
 
         private static void AutoApprovePet(int petId, string actor)
@@ -1535,7 +1591,13 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
                         WHERE bl.BudgetLineId=@BudgetLineId", P("@BudgetLineId", value.BudgetLineId)).FirstOrDefault();
                 if (project == null) throw new ArgumentException(value.ProjectId.HasValue ? "OPEX Contract was not found." : "Budget line was not found.");
                 var isOpexContract = OpexContract.IsProjectType(Convert.ToString(project["ProjectType"]));
-                if (isOpexContract) value.GlNumber = null;
+                if (isOpexContract)
+                {
+                    value.GlNumber = null;
+                    value.InvoiceMemoNumber = (value.InvoiceMemoNumber ?? "").Trim();
+                    if (value.InvoiceMemoNumber.Length > 100) throw new ArgumentException("Invoice Memo Number cannot exceed 100 characters.");
+                }
+                else value.InvoiceMemoNumber = null;
                 var previousInvoice = value.InvoiceId.HasValue
                     ? Db.Query("SELECT * FROM dbo.Invoices WHERE InvoiceId=@InvoiceId", P("@InvoiceId", value.InvoiceId.Value)).FirstOrDefault()
                     : null;
@@ -1583,7 +1645,7 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
                     if (!value.SaveAsDraft) AmountValidation.ValidateInvoiceAmount(value.BudgetLineId.Value, value.InvoiceId, value.InvoiceAmount);
                     else if (value.InvoiceAmount < 0) throw new ArgumentException("Invoice amount cannot be negative.");
                 }
-                var saved = Db.Query("EXEC dbo.sp_SaveInvoice @Id,@Line,@Vendor,@Justification,@Gl,@Number,@Amount,@Status,@PaymentDate,@User,@Project,@InvoiceDate,@VendorSubmissionDate,@Department", P("@Id", value.InvoiceId), P("@Line", value.BudgetLineId), P("@Vendor", value.VendorName), P("@Justification", value.Justification), P("@Gl", value.GlNumber), P("@Number", value.InvoiceNumber), P("@Amount", value.InvoiceAmount), P("@Status", status), P("@PaymentDate", value.PaymentDate), P("@User", User.Identity.Name), P("@Project", value.ProjectId), P("@InvoiceDate", value.InvoiceDate), P("@VendorSubmissionDate", value.VendorSubmissionDate), P("@Department", value.Department)).FirstOrDefault();
+                var saved = Db.Query("EXEC dbo.sp_SaveInvoice @Id,@Line,@Vendor,@Justification,@Gl,@Number,@Amount,@Status,@PaymentDate,@User,@Project,@InvoiceDate,@VendorSubmissionDate,@Department,@InvoiceMemoNumber", P("@Id", value.InvoiceId), P("@Line", value.BudgetLineId), P("@Vendor", value.VendorName), P("@Justification", value.Justification), P("@Gl", value.GlNumber), P("@Number", value.InvoiceNumber), P("@Amount", value.InvoiceAmount), P("@Status", status), P("@PaymentDate", value.PaymentDate), P("@User", User.Identity.Name), P("@Project", value.ProjectId), P("@InvoiceDate", value.InvoiceDate), P("@VendorSubmissionDate", value.VendorSubmissionDate), P("@Department", value.Department), P("@InvoiceMemoNumber", value.InvoiceMemoNumber)).FirstOrDefault();
                 var invoiceId = value.InvoiceId ?? Convert.ToInt32(saved["InvoiceId"]);
                 Db.Execute("UPDATE dbo.Invoices SET UpdatedBy=@User,UpdatedUtc=SYSUTCDATETIME() WHERE InvoiceId=@Id", P("@User", User.Identity.Name), P("@Id", invoiceId));
                 var currentInvoice = Db.Query("SELECT * FROM dbo.Invoices WHERE InvoiceId=@InvoiceId", P("@InvoiceId", invoiceId)).FirstOrDefault();
