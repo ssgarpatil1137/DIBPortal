@@ -1463,15 +1463,36 @@
         });
         return options.sort(function (a, b) { return a.localeCompare(b); });
       }
+      function petUploadRowError(rowLabel, fieldKey, message) {
+        if (rowLabel === "popup") {
+          var editor = document.querySelector(".pet-row-dialog .pet-row-card");
+          var control = editor && editor.querySelector('[ng-model="vm.petRowEditor.row.' + fieldKey + '"]');
+          if (control) {
+            setRequiredFieldError(control, editor, message);
+            if (control.focus) control.focus();
+            return false;
+          }
+        }
+        noticeError(message);
+        return false;
+      }
       function validatePetRequiredDropdowns(row, rowLabel) {
-        if (!validOption(row && row.department, vm.departmentOptions)) { noticeError("Department is required on " + rowLabel + "."); return false; }
-        if (!validOption(row && row.unitType, vm.unitTypeOptions)) { noticeError("Unit Type is required on " + rowLabel + "."); return false; }
-        if (!validOption(row && row.costType, vm.costTypeOptions)) { noticeError("Cost Type is required on " + rowLabel + "."); return false; }
+        if (!validOption(row && row.department, vm.departmentOptions)) return petUploadRowError(rowLabel, "department", "Select Department.");
+        if (!validOption(row && row.unitType, vm.unitTypeOptions)) return petUploadRowError(rowLabel, "unitType", "Select Unit Type.");
+        if (!validOption(row && row.costType, vm.costTypeOptions)) return petUploadRowError(rowLabel, "costType", "Select Cost Type.");
         row.department = normalizeDepartmentOption(row.department);
         row.unitType = normalizeOption(row.unitType, vm.unitTypeOptions);
         row.costType = normalizeOption(row.costType, vm.costTypeOptions);
         row.yearlyRecurrence = validOption(row.yearlyRecurrence, vm.yearlyRecurrenceOptions) ? parseNumericInput(row.yearlyRecurrence) : null;
         return true;
+      }
+      function validatePetUploadNumericField(row, rowLabel, fieldKey, label, allowBlank) {
+        if (rowLabel !== "popup") return validateNumericInput(row[fieldKey], label + " on " + rowLabel, allowBlank);
+        if (blankNumericInput(row[fieldKey])) {
+          return allowBlank || petUploadRowError(rowLabel, fieldKey, label + " is required.");
+        }
+        if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(String(row[fieldKey]).replace(/,/g, "").trim())) return true;
+        return petUploadRowError(rowLabel, fieldKey, label + " must be a numeric value.");
       }
       function calculatePetUploadRow(row, deriveForeignAmount) {
         row.currency = (row.currency || "AED").toUpperCase();
@@ -1495,14 +1516,14 @@
         assignUniquePetReference(row);
         calculatePetUploadRow(row, false);
         if (requirePetReference && !String(row.petReference || "").trim()) { noticeError("PET Reference No is required on " + rowLabel + "."); return false; }
-        if (!String(row.vendor || "").trim()) { noticeError("Vendor is required on " + rowLabel + "."); return false; }
+        if (!String(row.vendor || "").trim()) return petUploadRowError(rowLabel, "vendor", "Vendor is required.");
         if (!validatePetRequiredDropdowns(row, rowLabel)) return false;
-        if (!validateNumericInput(row.units, "Units on " + rowLabel, false)) return false;
-        if (!validateNumericInput(row.unitPrice, "Unit Price on " + rowLabel, false)) return false;
-        if (!validateNumericInput(row.foreignAmount, "Amt. FCY on " + rowLabel, true)) return false;
-        if (!validateNumericInput(row.aedAmount, "Amt. LCY on " + rowLabel, true)) return false;
-        if (!validateNumericInput(row.contingencyPercent, "Contingency % on " + rowLabel, true)) return false;
-        if (!(parseNumericInput(row.unitPrice) > 0)) { noticeError("Unit Price is required on " + rowLabel + "."); return false; }
+        if (!validatePetUploadNumericField(row, rowLabel, "units", "Units", false)) return false;
+        if (!validatePetUploadNumericField(row, rowLabel, "unitPrice", "Unit Price", false)) return false;
+        if (!validatePetUploadNumericField(row, rowLabel, "foreignAmount", "Amt. FCY", true)) return false;
+        if (!validatePetUploadNumericField(row, rowLabel, "aedAmount", "Amt. LCY", true)) return false;
+        if (!validatePetUploadNumericField(row, rowLabel, "contingencyPercent", "Contingency %", true)) return false;
+        if (!(parseNumericInput(row.unitPrice) > 0)) return petUploadRowError(rowLabel, "unitPrice", "Unit Price must be greater than zero.");
         return true;
       }
       function hasPetUploadData(row) {
@@ -5268,7 +5289,7 @@
         return null;
       }
       function syncRequiredIndicators(root) {
-        var forms = root && String(root.tagName).toLowerCase() === "form" ? [root] : (root || document).querySelectorAll("form");
+        var forms = root && root.nodeType === 1 ? [root] : (root || document).querySelectorAll("form");
         Array.prototype.forEach.call(forms, function (form) {
           var requiredLabels = [];
           var requiredHeaders = [];
