@@ -333,8 +333,8 @@
                     </div>
                     <div class="budget-wrap" ng-if="vm.isOpexContract(project)&&project.invoices.length">
                       <table class="nested budget contract-invoice-table">
-                        <thead><tr><th>Invoice Number</th><th>Vendor</th><th>Description</th><th>Amount</th><th>Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
-                        <tbody><tr ng-repeat="invoice in project.invoices track by invoice.invoiceId"><td>{{invoice.invoiceNumber}}</td><td>{{invoice.vendorName}}</td><td>{{invoice.justification}}</td><td>{{vm.money(invoice.invoiceAmount)}}</td><td><span class="status" ng-class="vm.statusClass(invoice.invoiceStatus)">{{invoice.invoiceStatus}}</span></td><td>{{invoice.paymentDate|date:'dd-MMM-yyyy'}}</td><td><button type="button" class="link-btn" ng-if="vm.invoiceDocuments(invoice).length" ng-click="vm.openContractInvoiceView(project)">{{vm.invoiceDocuments(invoice).length}} file(s)</button><span ng-if="!vm.invoiceDocuments(invoice).length">Not uploaded</span></td><td><div class="row-actions"><button type="button" class="icon-btn" ng-if="vm.can('request')" ng-click="vm.openContractInvoice(project,invoice)" title="Edit invoice"><i data-lucide="pencil"></i></button><button type="button" class="icon-btn danger" ng-if="vm.can('request')&&vm.canDeleteInvoice(invoice)" ng-click="vm.selectedProject=project;vm.selectedLine=null;vm.invoices=project.invoices;vm.deleteInvoice(invoice)" title="Delete invoice"><i data-lucide="trash-2"></i></button></div></td></tr></tbody>
+                        <thead><tr><th>Invoice Number</th><th>Invoice Memo Number</th><th>Vendor</th><th>Description</th><th>Amount</th><th>Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
+                        <tbody><tr ng-repeat="invoice in project.invoices track by invoice.invoiceId"><td>{{invoice.invoiceNumber}}</td><td>{{invoice.invoiceMemoNumber||'—'}}</td><td>{{invoice.vendorName}}</td><td>{{invoice.justification}}</td><td>{{vm.money(invoice.invoiceAmount)}}</td><td><span class="status" ng-class="vm.statusClass(invoice.invoiceStatus)">{{invoice.invoiceStatus}}</span></td><td>{{invoice.paymentDate|date:'dd-MMM-yyyy'}}</td><td><button type="button" class="link-btn" ng-if="vm.invoiceDocuments(invoice).length" ng-click="vm.openContractInvoiceView(project)">{{vm.invoiceDocuments(invoice).length}} file(s)</button><span ng-if="!vm.invoiceDocuments(invoice).length">Not uploaded</span></td><td><div class="row-actions"><button type="button" class="icon-btn" ng-if="vm.can('request')" ng-click="vm.openContractInvoice(project,invoice)" title="Edit invoice"><i data-lucide="pencil"></i></button><button type="button" class="icon-btn danger" ng-if="vm.can('request')&&vm.canDeleteInvoice(invoice)" ng-click="vm.selectedProject=project;vm.selectedLine=null;vm.invoices=project.invoices;vm.deleteInvoice(invoice)" title="Delete invoice"><i data-lucide="trash-2"></i></button></div></td></tr></tbody>
                       </table>
                     </div>
                     <div class="child-title" ng-if="!vm.isOpexContract(project)">
@@ -1727,6 +1727,10 @@
                 >Invoice number<input
                   ng-model="vm.form.invoiceNumber"
                   required /></label
+              ><label ng-if="vm.isOpexContract(vm.selectedProject)"
+                >Invoice Memo Number<input
+                  ng-model="vm.form.invoiceMemoNumber"
+                  maxlength="100" /></label
               ><label class="full"
                 >Description<input ng-model="vm.form.justification" /></label
               ><label ng-if="!vm.isOpexContract(vm.selectedProject)">GL number<input ng-model="vm.form.glNumber" readonly /></label
@@ -1785,10 +1789,11 @@
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.visibleInvoices(vm.selectedLine).length">
                 <table class="nested">
-                  <thead><tr><th>Invoice Number</th><th>Vendor Name</th><th>Department</th><th ng-if="!vm.isOpexContract(vm.selectedProject)">GL Number</th><th>Description</th><th>Invoice Amount</th><th>Invoice Date</th><th>Vendor Submitted</th><th>System Entered</th><th>Invoice Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Invoice Number</th><th ng-if="vm.isOpexContract(vm.selectedProject)">Invoice Memo Number</th><th>Vendor Name</th><th>Department</th><th ng-if="!vm.isOpexContract(vm.selectedProject)">GL Number</th><th>Description</th><th>Invoice Amount</th><th>Invoice Date</th><th>Vendor Submitted</th><th>System Entered</th><th>Invoice Status</th><th>Payment Date</th><th>Documents</th><th>Action</th></tr></thead>
                   <tbody>
                     <tr ng-repeat="invoice in vm.visibleInvoices(vm.selectedLine) track by invoice.invoiceId">
                       <td>{{invoice.invoiceNumber}}</td>
+                      <td ng-if="vm.isOpexContract(vm.selectedProject)">{{invoice.invoiceMemoNumber||'—'}}</td>
                       <td>{{invoice.vendorName}}</td>
                       <td>{{invoice.department||'—'}}</td>
                       <td ng-if="!vm.isOpexContract(vm.selectedProject)">{{invoice.glNumber}}</td>
@@ -2252,6 +2257,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=68"></script>
+    <script src="app/app.js?v=69"></script>
   </body>
 </html>
