@@ -814,16 +814,7 @@ namespace DFM.Web.Controllers
                 var previousProject = value.ProjectId.HasValue
                     ? Db.Query("SELECT * FROM dbo.Projects WHERE ProjectId=@ProjectId", P("@ProjectId", value.ProjectId.Value)).FirstOrDefault()
                     : null;
-                List<Dictionary<string, object>> rows;
-                try
-                {
-                    rows = Db.Query("EXEC dbo.sp_SaveProject @ProjectId,@IsJira,@JiraKey,@Name,@Type,@Lead,@Executive,@Sme,@Size,@SizingScores,@Manager,@BudgetType,@BudgetSource,@RequiresPet,@SkipReview,@User,@SaveAsDraft", P("@ProjectId", value.ProjectId), P("@IsJira", value.IsJira), P("@JiraKey", value.JiraKey), P("@Name", value.ProjectName), P("@Type", value.ProjectType), P("@Lead", value.AccountableExecLead ?? ""), P("@Executive", value.AccountableExec ?? ""), P("@Sme", value.SmeLead), P("@Size", PlainProjectSize(value.ProjectSize)), P("@SizingScores", value.ProjectSizingScores), P("@Manager", value.ProjectManager), P("@BudgetType", value.BudgetType), P("@BudgetSource", value.BudgetSourceId), P("@RequiresPet", requiresPet), P("@SkipReview", skipReview), P("@User", User.Identity.Name), P("@SaveAsDraft", value.SaveAsDraft));
-                }
-                catch (SqlException ex)
-                {
-                    if (!ProcedureParameterError(ex) || value.SaveAsDraft) throw;
-                    rows = Db.Query("EXEC dbo.sp_SaveProject @ProjectId,@IsJira,@JiraKey,@Name,@Type,@Lead,@Executive,@Sme,@Size,@Manager,@BudgetType,@BudgetSource,@User", P("@ProjectId", value.ProjectId), P("@IsJira", value.IsJira), P("@JiraKey", value.JiraKey), P("@Name", value.ProjectName), P("@Type", value.ProjectType), P("@Lead", value.AccountableExecLead), P("@Executive", value.AccountableExec), P("@Sme", value.SmeLead), P("@Size", ProjectSizeForLegacyDatabase(value)), P("@Manager", value.ProjectManager), P("@BudgetType", value.BudgetType), P("@BudgetSource", value.BudgetSourceId), P("@User", User.Identity.Name));
-                }
+                var rows = SaveProjectWithAvailableParameters(value, requiresPet, skipReview);
                 var saved = rows.FirstOrDefault();
                 var projectId = SavedProjectId(saved, value.ProjectId);
                 PersistProjectSizing(projectId, value, User.Identity.Name);
@@ -844,6 +835,45 @@ namespace DFM.Web.Controllers
         {
             if (saved != null && saved.ContainsKey("ProjectId") && saved["ProjectId"] != null && saved["ProjectId"] != DBNull.Value) return Convert.ToInt32(saved["ProjectId"]);
             return fallback;
+        }
+
+        private static List<Dictionary<string, object>> SaveProjectWithAvailableParameters(ProjectRequest value, bool requiresPet, bool skipReview)
+        {
+            var availableParameters = new HashSet<string>(
+                Db.Query("SELECT name ParameterName FROM sys.parameters WHERE object_id=OBJECT_ID(N'dbo.sp_SaveProject')")
+                    .Select(row => Convert.ToString(row["ParameterName"])),
+                StringComparer.OrdinalIgnoreCase);
+            if (!availableParameters.Contains("@ProjectId") || !availableParameters.Contains("@IsJira") || !availableParameters.Contains("@Name") || !availableParameters.Contains("@User"))
+                throw new ArgumentException("The project save procedure is missing required parameters. Apply the latest database migrations.");
+            if (value.SaveAsDraft && !availableParameters.Contains("@SaveAsDraft"))
+                throw new ArgumentException("Saving projects as drafts requires the latest database migration.");
+
+            var arguments = new List<string>();
+            var parameters = new List<SqlParameter>();
+            Action<string, object> addParameter = (name, parameterValue) =>
+            {
+                if (!availableParameters.Contains(name)) return;
+                arguments.Add(name + "=" + name);
+                parameters.Add(P(name, parameterValue));
+            };
+            addParameter("@ProjectId", value.ProjectId);
+            addParameter("@IsJira", value.IsJira);
+            addParameter("@JiraKey", value.JiraKey);
+            addParameter("@Name", value.ProjectName);
+            addParameter("@Type", value.ProjectType);
+            addParameter("@Lead", value.AccountableExecLead ?? "");
+            addParameter("@Executive", value.AccountableExec ?? "");
+            addParameter("@Sme", value.SmeLead);
+            addParameter("@Size", availableParameters.Contains("@SizingScores") ? PlainProjectSize(value.ProjectSize) : ProjectSizeForLegacyDatabase(value));
+            addParameter("@SizingScores", value.ProjectSizingScores);
+            addParameter("@Manager", value.ProjectManager);
+            addParameter("@BudgetType", value.BudgetType);
+            addParameter("@BudgetSource", value.BudgetSourceId);
+            addParameter("@RequiresPet", requiresPet);
+            addParameter("@SkipReview", skipReview);
+            addParameter("@User", User.Identity.Name);
+            addParameter("@SaveAsDraft", value.SaveAsDraft);
+            return Db.Query("EXEC dbo.sp_SaveProject " + string.Join(",", arguments), parameters.ToArray());
         }
 
         private static void RecordAudit(string entityType, int entityId, string action, string user, string detail)
