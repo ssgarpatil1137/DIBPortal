@@ -1155,6 +1155,41 @@ dd {
   border-color: var(--red);
   box-shadow: 0 0 0 1px var(--red);
 }
+.required-indicator {
+  color: var(--red);
+  font-weight: 800;
+}
+.required-group-indicator {
+  font-size: 1em;
+}
+.form-grid label.required-invalid,
+.decision label.required-invalid,
+.auth-panel label.required-invalid,
+.modal label.required-invalid,
+td.required-invalid {
+  color: var(--red);
+}
+.required-invalid input,
+.required-invalid select,
+.required-invalid textarea,
+.required-invalid .select2-selection,
+input.required-invalid,
+select.required-invalid,
+textarea.required-invalid {
+  border-color: var(--red) !important;
+  box-shadow: 0 0 0 1px var(--red) !important;
+}
+.required-invalid.file-field > span {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.required-invalid.upload-zone {
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.required-validation-message {
+  margin-top: 5px;
+}
 .field-validation-message {
   display: block;
   margin-top: 5px;

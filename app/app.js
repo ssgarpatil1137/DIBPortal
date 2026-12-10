@@ -486,6 +486,7 @@
         return String(value || "").trim().replace(/[;,]+$/g, "").trim().toLowerCase();
       }
       vm.authenticate = function () {
+        if (!validateRequiredFields(document.querySelector(".auth-panel"))) return;
         vm.auth.error = "";
         vm.auth.email = normalizeAuthEmail(vm.auth.email);
         if (!vm.auth.email || vm.auth.email.indexOf("@") < 1 || vm.auth.email.indexOf("@") === vm.auth.email.length - 1) { vm.auth.error = "Enter a valid email ID."; return; }
@@ -1106,6 +1107,7 @@
         (vm.budgetLineSpendDetails || []).forEach(function (item) {
           if (item !== selectedItem) item.budgetLineSelected = false;
         });
+        vm.form.showBudgetLineSelectionError = false;
         vm.form.sourceSpendItemIds = collectSelectedBudgetLineSpendItemIds();
         if (selectedItem && selectedItem.budgetLineSelected) vm.form.cost = defaultBudgetLineCost();
         else if (!vm.form.sourceSpendItemIds.length && vm.budgetLineSpendDetails.length) vm.form.cost = "";
@@ -1117,7 +1119,8 @@
       };
       function validateBudgetLineVendorSelection() {
         var items = selectedBudgetLineSpendItems();
-        if (vm.budgetLineSpendDetails.length && items.length !== 1) { noticeError("Select one PET line for this Budget Line."); return false; }
+        vm.form.showBudgetLineSelectionError = vm.budgetLineSpendDetails.length > 0 && items.length !== 1;
+        if (vm.form.showBudgetLineSelectionError) return false;
         vm.form.vendor = String(vm.form.vendor || "").trim();
         if (!vm.form.vendor) { noticeError("Vendor Name is required."); return false; }
         var allowedVendors = refreshBudgetLineVendorOptions();
@@ -1239,6 +1242,8 @@
       };
       vm.submitPetUploadRow = function () {
         if (!vm.petRowEditor) return;
+        var editor = document.querySelector(".pet-row-dialog .pet-row-card");
+        if (editor && !validateRequiredFields(editor)) return;
         var row = vm.petRowEditor.row;
         assignUniquePetReference(row, vm.petRowEditor.original);
         assignUniqueLineId(row, vm.petRowEditor.original);
@@ -1509,7 +1514,11 @@
       }
       function validatePetUploadRows(requirePetReference) {
         removeBlankPetUploadRows();
-        if (!(vm.uploadPreview || []).length) { noticeError("Upload Excel/CSV rows or add a PET row before saving."); return false; }
+        if (!(vm.uploadPreview || []).length) {
+          if (vm.form) vm.form.showPetUploadRowsError = true;
+          return false;
+        }
+        if (vm.form) vm.form.showPetUploadRowsError = false;
         for (var rowIndex = 0; rowIndex < vm.uploadPreview.length; rowIndex++) {
           var row = vm.uploadPreview[rowIndex];
           if (requirePetReference) assignUniquePetReference(row);
@@ -3233,6 +3242,7 @@
         vm.form.showOpexRequiredErrors = false;
         vm.form.showOpexRegistrationErrors = false;
         vm.form.showOpexDraftRequiredErrors = false;
+        vm.form.showProjectSizingError = false;
         vm.form.isDraft = !!(project && sameStatus(project.status, "Draft"));
         if (isOpexContract) {
           vm.form.budgetType = "OPEX";
@@ -3904,8 +3914,9 @@
         return options;
       };
       vm.addPlatformInline = function () {
+        var input = document.querySelector('input[ng-model="vm.form.newPlatformName"]');
+        if (input && !validateRequiredFields(input.parentElement)) return;
         var name = String(vm.form && vm.form.newPlatformName || "").trim();
-        if (!name) { noticeError("Enter the new platform name."); return; }
         if (!validatePlatformDuplicate({ name: name })) return;
         if (vm.demo) {
           var demoPlatform = { platformId: Date.now(), name: name, isActive: true, contractCount: 0 };
@@ -3936,8 +3947,9 @@
         return options;
       };
       vm.addContractVendorInline = function () {
+        var input = document.querySelector('input[ng-model="vm.form.newVendorName"]');
+        if (input && !validateRequiredFields(input.parentElement)) return;
         var name = String(vm.form && vm.form.newVendorName || "").trim();
-        if (!name) { noticeError("Enter the new vendor name."); return; }
         if (!validateVendorDuplicate({ name: name })) return;
         if (vm.demo) {
           var demoVendor = { vendorId: Date.now(), name: name, isActive: true };
@@ -4469,6 +4481,11 @@
       vm.saveModal = function (saveAsDraft) {
         var type = vm.modal.type;
         saveAsDraft = !!saveAsDraft;
+        if (!saveAsDraft && type === "budgetLine" && vm.budgetLineSpendDetails.length && !selectedBudgetLineSpendItems().length) {
+          vm.form.showBudgetLineSelectionError = true;
+          return;
+        }
+        if (!saveAsDraft && !validateRequiredFields(document.querySelector(".modal form"))) return;
         if (type === "opexBudget") { saveOpexContractBudget(); return; }
         if (type === "profile") { saveDelegation(); return; }
         if (type === "user") { vm.saveManagedUser(); return; }
@@ -4493,7 +4510,10 @@
           if (!String(vm.form.projectName || "").trim()) { noticeError("Initiative / Title is required."); return; }
         }
         if (type === "project" && !validateProjectRegistration(true)) return;
-        if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && !vm.form.isOpexContract && !vm.projectSizingComplete()) { noticeError("Project sizing is required."); return; }
+        if (type === "project") {
+          vm.form.showProjectSizingError = !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && !vm.form.isOpexContract && !vm.projectSizingComplete();
+          if (vm.form.showProjectSizingError) return;
+        }
         if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && !vm.form.platformId) { noticeError("Platform is required."); return; }
         if (type === "project" && !saveAsDraft && (!vm.form.isEdit || vm.form.isDraft) && vm.form.isOpexContract && (!vm.form.vendorId || !String(vm.form.contractNumber || "").trim() || !vm.form.contractStartDate || !vm.form.contractEndDate || vm.form.contractBudget == null || String(vm.form.contractBudget).trim() === "" || !vm.form.budgetSourceId)) { noticeError("OPEX budget source, vendor, contract number, dates and budget are required."); return; }
         if (type === "project" && !vm.demo) {
@@ -4758,7 +4778,8 @@
           var decisionPayload = { comments: vm.form.comments, decision: vm.form.decision, approve: vm.form.decision === "Approve" };
           if (vm.decisionCapexEditable()) decisionPayload.budgetSourceId = vm.form.budgetSourceId;
           var decisionItems = vm.modal.bulk ? vm.bulkDecisionItems.slice(0) : [{ project: vm.selectedProject, pet: vm.form }];
-          if (!decisionItems.length) { noticeError("Select at least one PET before recording this decision."); return; }
+          vm.form.showDecisionSelectionError = vm.modal.bulk && !decisionItems.length;
+          if (vm.form.showDecisionSelectionError) return;
           var projectIds = decisionItems.map(function (item) { return item.project && item.project.projectId; });
           $q.all(decisionItems.map(function (item) {
             return $http.post("api/portfolio/pets/" + item.pet.petId + "/" + decisionRoute, angular.copy(decisionPayload));
@@ -4778,7 +4799,8 @@
           if ((vm.form.decision === "SendBack" || vm.form.decision === "RejectCancel") && !String(vm.form.comments || "").trim()) { noticeError("Comments / reason is required for this decision."); return; }
           if (vm.decisionCapexEditable() && !vm.form.budgetSourceId) { noticeError("Select a CapEx source before approval."); return; }
           var demoDecisionItems = vm.modal.bulk ? vm.bulkDecisionItems.slice(0) : [{ project: vm.selectedProject, pet: vm.form }];
-          if (!demoDecisionItems.length) { noticeError("Select at least one PET before recording this decision."); return; }
+          vm.form.showDecisionSelectionError = vm.modal.bulk && !demoDecisionItems.length;
+          if (vm.form.showDecisionSelectionError) return;
           demoDecisionItems.forEach(function (item) {
             var project = item.project || vm.selectedProject;
             var target = project.pets.filter(function (p) { return p.petId === item.pet.petId; })[0];
@@ -5142,6 +5164,208 @@
         vm.toast = "";
         vm.toastIsError = false;
       };
+      function closestFormFieldOwner(element, form) {
+        var current = element && element.parentElement;
+        while (current && current !== form) {
+          var tagName = String(current.tagName || "").toLowerCase();
+          if (tagName === "label" || tagName === "td") return current;
+          if (current.classList && current.classList.contains("upload-zone")) return current;
+          current = current.parentElement;
+        }
+        return null;
+      }
+      function requiredFieldVisible(element, form) {
+        var current = element && element.parentElement;
+        while (current && current !== form) {
+          if (current.classList && current.classList.contains("ng-hide")) return false;
+          var style = window.getComputedStyle ? window.getComputedStyle(current) : null;
+          if (style && (style.display === "none" || style.visibility === "hidden")) return false;
+          current = current.parentElement;
+        }
+        return true;
+      }
+      function requiredFieldMissingValue(element, form) {
+        var type = String(element.type || "").toLowerCase();
+        if (type === "checkbox") return !element.checked;
+        if (type === "radio") {
+          var radios = form.querySelectorAll('input[type="radio"]');
+          for (var radioIndex = 0; radioIndex < radios.length; radioIndex++) {
+            if (radios[radioIndex].name === element.name && radios[radioIndex].checked) return false;
+          }
+          return true;
+        }
+        if (type === "file") return !element.files || !element.files.length;
+        if (String(element.tagName).toLowerCase() === "select" && element.multiple) {
+          for (var optionIndex = 0; optionIndex < element.options.length; optionIndex++) {
+            if (element.options[optionIndex].selected && element.options[optionIndex].value !== "") return false;
+          }
+          return true;
+        }
+        return !String(element.value == null ? "" : element.value).trim();
+      }
+      function requiredFieldLabel(element, owner) {
+        var label = element.getAttribute("aria-label") || element.getAttribute("placeholder") || "";
+        if (!label && owner && String(owner.tagName).toLowerCase() === "label") {
+          var copy = owner.cloneNode(true);
+          var removeNodes = copy.querySelectorAll("input,select,textarea,button,svg,.required-indicator,.field-validation-message,.select2-container,.file-field > span");
+          for (var removeIndex = removeNodes.length - 1; removeIndex >= 0; removeIndex--) {
+            if (removeNodes[removeIndex].parentNode) removeNodes[removeIndex].parentNode.removeChild(removeNodes[removeIndex]);
+          }
+          label = copy.textContent || "";
+        }
+        if (!label && owner && String(owner.tagName).toLowerCase() === "td") {
+          var table = owner.parentElement;
+          while (table && String(table.tagName).toLowerCase() !== "table") table = table.parentElement;
+          var header = table && table.querySelector("thead tr");
+          label = header && header.cells[owner.cellIndex] ? header.cells[owner.cellIndex].textContent : "";
+        }
+        label = String(label || "").replace(/\s+/g, " ").trim();
+        return label.replace(/\s*\*\s*$/, "");
+      }
+      function addRequiredIndicator(owner, control) {
+        var children = owner.children || [];
+        for (var childIndex = 0; childIndex < children.length; childIndex++) {
+          if (children[childIndex].classList && children[childIndex].classList.contains("required-indicator") && children[childIndex].getAttribute("data-required-indicator") === "true") return;
+        }
+        var indicator = document.createElement("span");
+        indicator.className = "required-indicator";
+        indicator.setAttribute("data-required-indicator", "true");
+        indicator.setAttribute("aria-hidden", "true");
+        indicator.textContent = " *";
+        if (String(owner.tagName).toLowerCase() === "label" && control.parentNode) control.parentNode.insertBefore(indicator, control);
+        else owner.appendChild(indicator);
+      }
+      function directRequiredIndicator(owner) {
+        var children = owner.children || [];
+        for (var childIndex = 0; childIndex < children.length; childIndex++) {
+          if (children[childIndex].classList && children[childIndex].classList.contains("required-indicator") && children[childIndex].getAttribute("data-required-indicator") === "true") return children[childIndex];
+        }
+        return null;
+      }
+      function syncRequiredIndicators(root) {
+        var forms = root && String(root.tagName).toLowerCase() === "form" ? [root] : (root || document).querySelectorAll("form");
+        Array.prototype.forEach.call(forms, function (form) {
+          var requiredLabels = [];
+          var requiredHeaders = [];
+          var requiredUploadHeadings = [];
+          var controls = form.querySelectorAll("input,select,textarea");
+          Array.prototype.forEach.call(controls, function (control) {
+            if (!control.required || control.disabled || String(control.type || "").toLowerCase() === "hidden" || !requiredFieldVisible(control, form)) return;
+            var owner = closestFormFieldOwner(control, form);
+            if (!owner) return;
+            if (String(owner.tagName).toLowerCase() === "label") {
+              if (requiredLabels.indexOf(owner) < 0) requiredLabels.push(owner);
+              addRequiredIndicator(owner, control);
+              return;
+            }
+            if (owner.classList && owner.classList.contains("upload-zone")) {
+              var heading = owner.querySelector("h3") || owner;
+              if (requiredUploadHeadings.indexOf(heading) < 0) requiredUploadHeadings.push(heading);
+              addRequiredIndicator(heading, null);
+              return;
+            }
+            if (requiredHeaders.indexOf(owner) < 0) requiredHeaders.push(owner);
+            var table = owner.parentElement;
+            while (table && String(table.tagName).toLowerCase() !== "table") table = table.parentElement;
+            var headerRow = table && table.querySelector("thead tr");
+            var header = headerRow && headerRow.cells[owner.cellIndex];
+            if (header) addRequiredIndicator(header, null);
+          });
+          Array.prototype.forEach.call(form.querySelectorAll("label"), function (label) {
+            var indicator = directRequiredIndicator(label);
+            if (indicator && requiredLabels.indexOf(label) < 0) label.removeChild(indicator);
+          });
+          Array.prototype.forEach.call(form.querySelectorAll("th"), function (header) {
+            var indicator = directRequiredIndicator(header);
+            if (indicator && requiredHeaders.length) {
+              var isRequiredHeader = false;
+              requiredHeaders.forEach(function (cell) {
+                var table = cell.parentElement;
+                while (table && String(table.tagName).toLowerCase() !== "table") table = table.parentElement;
+                var headerRow = table && table.querySelector("thead tr");
+                if (headerRow && headerRow.cells[cell.cellIndex] === header) isRequiredHeader = true;
+              });
+              if (!isRequiredHeader) header.removeChild(indicator);
+            } else if (indicator && !requiredHeaders.length) {
+              header.removeChild(indicator);
+            }
+          });
+          Array.prototype.forEach.call(form.querySelectorAll(".upload-zone h3"), function (heading) {
+            var indicator = directRequiredIndicator(heading);
+            if (indicator && requiredUploadHeadings.indexOf(heading) < 0) heading.removeChild(indicator);
+          });
+        });
+      }
+      function requiredFieldErrorOwner(control, form) {
+        return closestFormFieldOwner(control, form) || control.parentElement;
+      }
+      function setRequiredFieldError(control, form, message) {
+        var owner = requiredFieldErrorOwner(control, form);
+        control.classList.add("required-invalid");
+        control.setAttribute("aria-invalid", "true");
+        if (!owner) return;
+        owner.classList.add("required-invalid");
+        var error = owner.querySelector(".required-validation-message");
+        if (!error) {
+          error = document.createElement("span");
+          error.className = "field-validation-message required-validation-message";
+          error.setAttribute("role", "alert");
+          owner.appendChild(error);
+        }
+        error.textContent = message;
+      }
+      function clearRequiredFieldErrorForControl(control, form) {
+        control.classList.remove("required-invalid");
+        control.removeAttribute("aria-invalid");
+        var owner = requiredFieldErrorOwner(control, form);
+        if (!owner || owner.querySelector(".required-invalid")) return;
+        owner.classList.remove("required-invalid");
+        var errors = owner.querySelectorAll(".required-validation-message");
+        for (var errorIndex = errors.length - 1; errorIndex >= 0; errorIndex--) {
+          if (errors[errorIndex].parentNode) errors[errorIndex].parentNode.removeChild(errors[errorIndex]);
+        }
+      }
+      function validateRequiredFields(form) {
+        if (!form) return true;
+        syncRequiredIndicators(form);
+        var invalidFields = [];
+        Array.prototype.forEach.call(form.querySelectorAll("input,select,textarea"), function (control) {
+          if (!control.required || control.disabled || String(control.type || "").toLowerCase() === "hidden" || !requiredFieldVisible(control, form)) {
+            clearRequiredFieldErrorForControl(control, form);
+            return;
+          }
+          var missing = requiredFieldMissingValue(control, form);
+          var invalid = missing || (control.willValidate && control.validity && !control.validity.valid);
+          if (!invalid) {
+            clearRequiredFieldErrorForControl(control, form);
+            return;
+          }
+          invalidFields.push(control);
+          var owner = requiredFieldErrorOwner(control, form);
+          var label = requiredFieldLabel(control, owner);
+          var message = missing ? (String(control.tagName).toLowerCase() === "select" || /^(checkbox|radio)$/.test(String(control.type || "").toLowerCase()) ? "Select " + (label || "a value") + "." : (label || "This field") + " is required.") : control.validationMessage || (label || "This field") + " is invalid.";
+          setRequiredFieldError(control, form, message);
+        });
+        if (!invalidFields.length) return true;
+        var firstInvalid = invalidFields[0];
+        var firstOwner = requiredFieldErrorOwner(firstInvalid, form);
+        if (firstOwner && firstOwner.scrollIntoView) firstOwner.scrollIntoView();
+        var focusTarget = firstInvalid;
+        if (firstInvalid.classList.contains("select2-hidden-accessible") && firstOwner) {
+          focusTarget = firstOwner.querySelector(".select2-selection") || firstInvalid;
+        }
+        if (focusTarget && focusTarget.focus) focusTarget.focus();
+        return false;
+      }
+      function clearRequiredFieldError(event) {
+        var control = event.target;
+        if (!control || !/^(INPUT|SELECT|TEXTAREA)$/.test(String(control.tagName || "")) || !control.classList.contains("required-invalid")) return;
+        var form = control.form;
+        if (!form || requiredFieldMissingValue(control, form) || (control.willValidate && control.validity && !control.validity.valid)) return;
+        clearRequiredFieldErrorForControl(control, form);
+      }
+      document.addEventListener("input", clearRequiredFieldError, true);
+      document.addEventListener("change", clearRequiredFieldError, true);
       var iconTimer;
       function redraw() {
         if (iconTimer) $timeout.cancel(iconTimer);
@@ -5149,6 +5373,7 @@
           angular.element(document.querySelectorAll('select[ng-model$="yearlyRecurrence"]')).removeAttr("required");
           Array.prototype.forEach.call(document.querySelectorAll('input[ng-model="row.vendor"], input[ng-model="vm.form.vendor"], input[ng-model="vm.form.vendorName"], input[ng-model="vm.petRowEditor.row.vendor"]'), function (input) { input.setAttribute("list", input.getAttribute("data-vendor-list") || "vendor-suggestions"); });
           Array.prototype.forEach.call(document.querySelectorAll('input[ng-model="item.budgetLineVendor"]'), function (input) { input.readOnly = true; input.setAttribute("tabindex", "-1"); });
+          syncRequiredIndicators(document);
           refreshIcons();
           $timeout(refreshIcons, 60, false);
         }, 0, false);
@@ -5157,6 +5382,17 @@
         if (window.lucide) window.lucide.createIcons({ attrs: { "stroke-width": 1.8 } });
       }
       var iconRefreshScheduled = false;
+      var requiredIndicatorRefreshScheduled = false;
+      function scheduleRequiredIndicatorRefresh() {
+        if (requiredIndicatorRefreshScheduled) return;
+        requiredIndicatorRefreshScheduled = true;
+        var refresh = function () {
+          requiredIndicatorRefreshScheduled = false;
+          syncRequiredIndicators(document);
+        };
+        if (window.requestAnimationFrame) window.requestAnimationFrame(refresh);
+        else $timeout(refresh, 0, false);
+      }
       function scheduleIconRefresh() {
         if (iconRefreshScheduled) return;
         iconRefreshScheduled = true;
@@ -5174,22 +5410,25 @@
       }
       if (window.MutationObserver && document.body) {
         var lucideObserver = new window.MutationObserver(function (records) {
+          var requiredChanged = false;
           for (var recordIndex = 0; recordIndex < records.length; recordIndex++) {
             var record = records[recordIndex];
+            if (record.type === "attributes" && record.attributeName === "required") requiredChanged = true;
+            if (record.type === "childList" && record.addedNodes.length) requiredChanged = true;
             if (record.type === "attributes" && hasLucidePlaceholder(record.target)) {
               scheduleIconRefresh();
-              return;
             }
             for (var nodeIndex = 0; nodeIndex < record.addedNodes.length; nodeIndex++) {
               if (hasLucidePlaceholder(record.addedNodes[nodeIndex])) {
                 scheduleIconRefresh();
-                return;
               }
             }
           }
+          if (requiredChanged) scheduleRequiredIndicatorRefresh();
         });
-        lucideObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-lucide"] });
+        lucideObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-lucide", "required"] });
       }
+      syncRequiredIndicators(document);
       function loadDashboard() {
         return $http.get("api/portfolio/dashboard", { params: { _: Date.now() } }).then(function (response) {
           var data = response.data || {};

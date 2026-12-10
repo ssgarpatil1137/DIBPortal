@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=59" />
+    <link rel="stylesheet" href="app/styles.css?v=60" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
       <div class="auth-brand"><img class="falcon-logo hero-logo" src="assets/falcon-logo.svg" alt="Falcon" /><p class="eyebrow">FALCON FINANCE PORTFOLIO</p><h1>Control PET from demand to settlement.</h1><p>Register projects, route PET approvals, and keep CAPEX, OPEX, commitments, and invoices in one governed workspace.</p></div>
-      <form class="auth-panel" ng-submit="vm.authenticate()">
+      <form class="auth-panel" ng-submit="vm.authenticate()" novalidate>
         <p class="eyebrow">SECURE ACCESS</p><h2>{{vm.authTitle()}}</h2><p class="auth-help">{{vm.authHelp()}}</p>
         <label>Email ID<input type="text" inputmode="email" ng-model="vm.auth.email" autocomplete="username" required /></label>
         <label ng-if="vm.auth.mode==='login'">Password<input type="password" ng-model="vm.auth.password" autocomplete="current-password" required /></label>
@@ -1154,7 +1154,7 @@
             <i data-lucide="x"></i>
           </button>
         </header>
-        <form ng-submit="vm.saveModal()">
+        <form ng-submit="vm.saveModal()" novalidate>
           <div class="modal-body">
             <div ng-if="vm.modal.type==='user'" class="form-grid">
               <h3 class="form-section-title full">Account details</h3>
@@ -1214,7 +1214,7 @@
                   ng-model="vm.form.projectName"
                   ng-change="vm.form.isJira||vm.validateProjectRegistration(true)"
                   ng-readonly="vm.form.isJira"
-                  ng-required="!vm.form.isOpexContract" /></label
+                  required /></label
               ><label
                 >Project type<input
                   ng-model="vm.form.projectType"
@@ -1231,26 +1231,26 @@
                   ng-readonly="vm.form.isJira"
                   required /></label
               ><label ng-if="!vm.form.isOpexContract">SME Lead<input ng-model="vm.form.smeLead" ng-readonly="vm.form.isJira" /></label
-              ><label ng-if="vm.form.isOpexContract" ng-class="{'required-missing':vm.opexRequiredFieldMissing('platform')}">Platform<select falcon-select2 data-placeholder="Search platform" ng-model="vm.form.platformId" ng-options="pl.platformId as (pl.name + (pl.department ? ' · ' + vm.departmentDisplayName(pl.department) : '')) for pl in vm.platformOptions()"><option value="">Select platform</option></select></label
-              ><label ng-if="vm.form.isOpexContract" ng-class="{'required-missing':vm.opexRequiredFieldMissing('vendor')}">Vendor<select falcon-select2 data-placeholder="Search vendor" ng-model="vm.form.vendorId" ng-options="vendor.vendorId as vendor.name for vendor in vm.contractVendorOptions()"><option value="">Select vendor</option></select></label
+              ><label ng-if="vm.form.isOpexContract" ng-class="{'required-missing':vm.opexRequiredFieldMissing('platform')}">Platform<select falcon-select2 data-placeholder="Search platform" ng-model="vm.form.platformId" ng-options="pl.platformId as (pl.name + (pl.department ? ' · ' + vm.departmentDisplayName(pl.department) : '')) for pl in vm.platformOptions()" ng-required="!vm.form.isEdit||vm.form.isDraft"><option value="">Select platform</option></select></label
+              ><label ng-if="vm.form.isOpexContract" ng-class="{'required-missing':vm.opexRequiredFieldMissing('vendor')}">Vendor<select falcon-select2 data-placeholder="Search vendor" ng-model="vm.form.vendorId" ng-options="vendor.vendorId as vendor.name for vendor in vm.contractVendorOptions()" ng-required="!vm.form.isEdit||vm.form.isDraft"><option value="">Select vendor</option></select></label
               ><div class="full platform-inline-add" ng-if="vm.form.isOpexContract&&(vm.hasRole('Admin')||vm.hasRole('Master'))">
                 <button type="button" class="btn compact secondary" ng-if="!vm.form.addingVendor" ng-click="vm.form.addingVendor=true"><i data-lucide="plus"></i>Add new vendor</button>
-                <label ng-if="vm.form.addingVendor">New vendor name<input ng-model="vm.form.newVendorName" maxlength="300" placeholder="Enter vendor name" /></label>
+                <label ng-if="vm.form.addingVendor">New vendor name<input ng-model="vm.form.newVendorName" maxlength="300" placeholder="Enter vendor name" required /></label>
                 <button type="button" class="btn compact primary" ng-if="vm.form.addingVendor" ng-click="vm.addContractVendorInline()"><i data-lucide="check"></i>Save vendor</button>
                 <button type="button" class="btn compact secondary" ng-if="vm.form.addingVendor" ng-click="vm.form.addingVendor=false;vm.form.newVendorName=''">Cancel</button>
               </div
               ><div class="full platform-inline-add" ng-if="vm.form.isOpexContract&&vm.hasRole('Admin')">
                 <button type="button" class="btn compact secondary" ng-if="!vm.form.addingPlatform" ng-click="vm.form.addingPlatform=true"><i data-lucide="plus"></i>Add new platform</button>
-                <label ng-if="vm.form.addingPlatform">New platform name<input ng-model="vm.form.newPlatformName" maxlength="200" placeholder="Enter standardized platform name" /></label>
+                <label ng-if="vm.form.addingPlatform">New platform name<input ng-model="vm.form.newPlatformName" maxlength="200" placeholder="Enter standardized platform name" required /></label>
                 <button type="button" class="btn compact primary" ng-if="vm.form.addingPlatform" ng-click="vm.addPlatformInline()"><i data-lucide="check"></i>Save platform</button>
                 <button type="button" class="btn compact secondary" ng-if="vm.form.addingPlatform" ng-click="vm.form.addingPlatform=false;vm.form.newPlatformName=''">Cancel</button>
               </div
               ><div class="full contract-detail-grid" ng-if="vm.form.isOpexContract">
-                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractNumber')}">Contract number<input ng-model="vm.form.contractNumber" ng-change="vm.validateProjectRegistration(true)" maxlength="100" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractNumber')}">Contract number<input ng-model="vm.form.contractNumber" ng-change="vm.validateProjectRegistration(true)" maxlength="100" ng-required="!vm.form.isEdit||vm.form.isDraft" /></label>
                 <label>Contract status<select ng-model="vm.form.contractStatus"><option>Open</option><option>Closed</option></select></label>
-                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractStartDate')}">Contract start date<input type="date" ng-model="vm.form.contractStartDate" /></label>
-                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractEndDate')}">Contract end date<input type="date" ng-model="vm.form.contractEndDate" /></label>
-                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractBudget')}">Contract budget (AED)<input type="text" inputmode="decimal" ng-model="vm.form.contractBudget" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractStartDate')}">Contract start date<input type="date" ng-model="vm.form.contractStartDate" ng-required="!vm.form.isEdit||vm.form.isDraft" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractEndDate')}">Contract end date<input type="date" ng-model="vm.form.contractEndDate" ng-required="!vm.form.isEdit||vm.form.isDraft" /></label>
+                <label ng-class="{'required-missing':vm.opexRequiredFieldMissing('contractBudget')}">Contract budget (AED)<input type="text" inputmode="decimal" ng-model="vm.form.contractBudget" ng-required="!vm.form.isEdit||vm.form.isDraft" /></label>
                 <label>GL number<input ng-model="vm.form.contractGlNumber" maxlength="50" /></label>
                 <label>Memo / CAM ID<input ng-model="vm.form.memoCamId" maxlength="100" /></label>
                 <label>CAM status<select ng-model="vm.form.memoCamStatus"><option value="">Select status</option><option>Memo in Progress</option><option>Memo Approved</option></select></label>
@@ -1259,7 +1259,7 @@
               </div
               ><div class="project-sizing full" ng-if="!vm.form.isOpexContract">
                 <div class="sizing-head">
-                  <div><small>Project Sizing</small><strong>{{vm.form.projectSize||'Select scoring'}}</strong></div>
+                  <div><small>Project Sizing<span class="required-indicator required-group-indicator" ng-if="!vm.form.isEdit||vm.form.isDraft"> *</span></small><strong>{{vm.form.projectSize||'Select scoring'}}</strong></div>
                   <span>Scoring Guide: Select Low (1), Medium (3), High (5) for each criterion. Weighted total -&gt; Size: XS (&lt;=1.5) | S (1.5-2.3) | M (2.3-3.5) | L (3.5-4.1) | XL (&gt;4.1)</span>
                 </div>
                 <div class="sizing-row" ng-repeat="criterion in vm.projectSizingCriteria">
@@ -1269,6 +1269,7 @@
                   </div>
                 </div>
                 <div class="sizing-result"><span>Weighted total: {{vm.projectSizingWeightedTotal()||0}}</span><strong><small>Project size</small>{{vm.form.projectSize||'Not selected'}}</strong></div>
+                <p class="field-validation-message" ng-if="vm.form.showProjectSizingError&&!vm.projectSizingComplete()" role="alert">Select a score for every project sizing criterion.</p>
               </div
               ><label ng-if="!vm.form.isOpexContract"
                 >Project manager<input
@@ -1285,7 +1286,7 @@
                 >Budget source<select falcon-select2 data-placeholder="Search budget source"
                   ng-model="vm.form.budgetSourceId"
                   ng-options="b.budgetSourceId as (b.externalId+' · '+b.description+' · '+vm.money(b.availableBudget)+' remaining') for b in vm.budgets | filter:{budgetType:vm.form.budgetType}"
-                  ng-required="!vm.form.isOpexContract"
+                  ng-required="!vm.form.isOpexContract||!vm.form.isEdit||vm.form.isDraft"
                 ></select
               ></label>
               <div class="full budget-split" ng-if="vm.selectedBudgetSource()">
@@ -1404,8 +1405,8 @@
                 <div><small>Project</small><strong>{{vm.selectedProject.projectName}}</strong></div>
                 <div><small>PET Reference</small><strong>{{vm.selectedPet.code}}</strong></div>
               </div>
-              <label ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.reviewerEmail}">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" aria-describedby="pet-assignment-reviewer-error"><option value="">Select reviewer</option></select><span id="pet-assignment-reviewer-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.reviewerEmail" role="alert">Select a reviewer.</span></label>
-              <label ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.approverEmail}">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" aria-describedby="pet-assignment-approver-error"><option value="">Select approver</option></select><span id="pet-assignment-approver-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.approverEmail" role="alert">Select an approver.</span></label>
+              <label ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.reviewerEmail}">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" aria-describedby="pet-assignment-reviewer-error" required><option value="">Select reviewer</option></select><span id="pet-assignment-reviewer-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.reviewerEmail" role="alert">Select a reviewer.</span></label>
+              <label ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.approverEmail}">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" aria-describedby="pet-assignment-approver-error" required><option value="">Select approver</option></select><span id="pet-assignment-approver-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.approverEmail" role="alert">Select an approver.</span></label>
             </div>
             <div ng-if="vm.modal.type==='pet'" class="form-grid">
               <h3 class="form-section-title full">{{vm.isOpexContract(vm.selectedProject)?'OPEX Contract context':'Project context'}}</h3>
@@ -1421,10 +1422,10 @@
               </div>
               <div class="full form-grid compact-grid" ng-if="!vm.selectedProject.budgetType||!vm.selectedProject.budgetSourceId">
                 <h3 class="form-section-title full">Budget selection</h3>
-                <label ng-class="{'required-missing':vm.form.showBudgetSelectionErrors&&!vm.form.budgetType}">Budget type<select ng-model="vm.form.budgetType" ng-change="vm.form.budgetSourceId=null"><option value="">Select</option><option ng-if="!vm.isOpexContract(vm.selectedProject)">CAPEX</option><option>OPEX</option></select><span class="field-validation-message" ng-if="vm.form.showBudgetSelectionErrors&&!vm.form.budgetType" role="alert">Select a budget type.</span></label>
-                <label ng-class="{'required-missing':vm.form.showBudgetSelectionErrors&&!vm.form.budgetSourceId}">Budget source<select falcon-select2 data-placeholder="Search budget source" ng-model="vm.form.budgetSourceId" ng-options="b.budgetSourceId as (b.externalId+' · '+b.description+' · '+vm.money(b.availableBudget)+' remaining') for b in vm.budgets | filter:{budgetType:vm.form.budgetType}" aria-describedby="pet-budget-source-error"><option value="">Select budget source</option></select><span id="pet-budget-source-error" class="field-validation-message" ng-if="vm.form.showBudgetSelectionErrors&&!vm.form.budgetSourceId" role="alert">Select a budget source.</span></label>
+                <label ng-class="{'required-missing':vm.form.showBudgetSelectionErrors&&!vm.form.budgetType}">Budget type<select ng-model="vm.form.budgetType" ng-change="vm.form.budgetSourceId=null" required><option value="">Select</option><option ng-if="!vm.isOpexContract(vm.selectedProject)">CAPEX</option><option>OPEX</option></select><span class="field-validation-message" ng-if="vm.form.showBudgetSelectionErrors&&!vm.form.budgetType" role="alert">Select a budget type.</span></label>
+                <label ng-class="{'required-missing':vm.form.showBudgetSelectionErrors&&!vm.form.budgetSourceId}">Budget source<select falcon-select2 data-placeholder="Search budget source" ng-model="vm.form.budgetSourceId" ng-options="b.budgetSourceId as (b.externalId+' · '+b.description+' · '+vm.money(b.availableBudget)+' remaining') for b in vm.budgets | filter:{budgetType:vm.form.budgetType}" aria-describedby="pet-budget-source-error" required><option value="">Select budget source</option></select><span id="pet-budget-source-error" class="field-validation-message" ng-if="vm.form.showBudgetSelectionErrors&&!vm.form.budgetSourceId" role="alert">Select a budget source.</span></label>
               </div>
-              <h3 class="form-section-title full" ng-if="!vm.petVendorOnly()">PET lines</h3>
+              <h3 class="form-section-title full" ng-if="!vm.petVendorOnly()">PET lines<span class="required-indicator required-group-indicator" ng-if="!vm.selectedPet"> *</span></h3>
               <p class="full field-validation-message" ng-if="vm.form.showPetLinesError" role="alert">Upload Excel rows or add a PET row before submitting.</p>
               <div class="full pet-upload-workspace" ng-if="!vm.petVendorOnly()">
                 <div class="head-actions" style="justify-content:space-between">
@@ -1451,8 +1452,8 @@
               <h3 class="form-section-title full">Submission details</h3>
               <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Draft'||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.reviewRequired" />Review required</label>
               <label class="full option-check" ng-if="(!vm.selectedPet||vm.form.status==='Draft'||vm.form.status==='Sent Back')&&!vm.petVendorOnly()&&!vm.isOpexContract(vm.selectedProject)"><input type="checkbox" ng-model="vm.form.approvalRequired" />Approval required</label>
-              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.reviewRequired" ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.reviewerEmail}">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" aria-describedby="pet-reviewer-error"><option value="">Select reviewer</option></select><span id="pet-reviewer-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.reviewerEmail" role="alert">Select a reviewer, or assign the project's Accountable Exec Lead to an active Reviewer.</span></label>
-              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.approvalRequired" ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.approverEmail}">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" aria-describedby="pet-approver-error"><option value="">Select approver</option></select><span id="pet-approver-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.approverEmail" role="alert">Select an approver, or assign the project's Accountable Executive to an active Approver.</span></label>
+              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.reviewRequired" ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.reviewerEmail}">Reviewer<select falcon-select2 data-placeholder="Select reviewer" ng-model="vm.form.reviewerEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Reviewer')" aria-describedby="pet-reviewer-error" required><option value="">Select reviewer</option></select><span id="pet-reviewer-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.reviewerEmail" role="alert">Select a reviewer, or assign the project's Accountable Exec Lead to an active Reviewer.</span></label>
+              <label ng-if="!vm.isOpexContract(vm.selectedProject)&&vm.form.approvalRequired" ng-class="{'required-missing':vm.form.showAssignmentErrors&&!vm.form.approverEmail}">Approver<select falcon-select2 data-placeholder="Select approver" ng-model="vm.form.approverEmail" ng-options="u.email as vm.userDirectoryLabel(u) for u in vm.assignmentUsers('Approver')" aria-describedby="pet-approver-error" required><option value="">Select approver</option></select><span id="pet-approver-error" class="field-validation-message" ng-if="vm.form.showAssignmentErrors&&!vm.form.approverEmail" role="alert">Select an approver, or assign the project's Accountable Executive to an active Approver.</span></label>
               <p class="full form-hint" ng-if="!vm.isOpexContract(vm.selectedProject)&&!vm.form.approvalRequired">Reviewer approval will finalize the PET. If review is also skipped, it will be approved on save.</p>
               <p class="full form-hint" ng-if="vm.isOpexContract(vm.selectedProject)">OPEX Contract: this PET is approved on save. No review or approval is required.</p>
               <div class="full pet-upload-workspace" ng-if="vm.petVendorOnly()">
@@ -1472,6 +1473,7 @@
                 >Requester comments / amendment notes<textarea
                   ng-model="vm.form.comments"
                   rows="4"
+                  ng-required="vm.form.status==='Sent Back'"
                 ></textarea><span class="field-validation-message" ng-if="vm.form.showCommentsError&&vm.petCommentsMissing()" role="alert">Requester comments / amendment notes are required before resubmitting.</span></label
               >
               <div class="full detail-grid" style="grid-template-columns:1fr 1fr">
@@ -1545,10 +1547,11 @@
               </div>
               <div class="table-scroll spend-preview" ng-if="vm.modal.bulk">
                 <table class="nested decision-pet-grid">
-                  <thead><tr><th>Select</th><th>Code</th><th>Status</th><th>Budget source</th><th>Exp. Head</th><th>Final request (AED)</th><th>Reviewer</th><th>Approver</th><th>Submitted</th><th>PET Lines</th></tr></thead>
+                  <thead><tr><th>Select<span class="required-indicator required-group-indicator" ng-if="vm.modal.bulk"> *</span></th><th>Code</th><th>Status</th><th>Budget source</th><th>Exp. Head</th><th>Final request (AED)</th><th>Reviewer</th><th>Approver</th><th>Submitted</th><th>PET Lines</th></tr></thead>
                   <tbody><tr ng-repeat="item in vm.decisionPetRows track by item.pet.petId"><td><input type="checkbox" ng-checked="vm.isDecisionPetSelected(item)" ng-click="vm.toggleDecisionPet(item)" ng-disabled="!vm.canSelectDecisionPet(item)" /></td><td><b>{{item.pet.code}}</b></td><td><span class="status" ng-class="vm.statusClass(item.pet.status)">{{item.pet.status}}</span></td><td>{{item.project.budgetType}} · {{item.project.budgetSource}}</td><td>{{vm.petSpendField(item.pet,'head')}}</td><td>{{vm.amount(item.pet.requestedAmount)}}</td><td>{{item.pet.reviewerEmail||item.project.accountableExecLead}}</td><td>{{item.pet.approverEmail||item.project.accountableExec}}</td><td>{{item.pet.createdUtc|date:'dd-MMM-yyyy'}}</td><td><button type="button" class="btn compact" ng-click="vm.viewDecisionPetLines(item)">View PET Lines</button></td></tr></tbody>
                 </table>
               </div>
+              <p class="full field-validation-message" ng-if="vm.modal.bulk&&vm.form.showDecisionSelectionError&&!vm.selectedDecisionCount()" role="alert">Select at least one PET request before recording decisions.</p>
               <div class="pet-row-dialog decision-lines-dialog" ng-if="vm.modal.bulk&&vm.decisionLinePet">
                 <div class="pet-row-card decision-lines-card">
                   <header>
@@ -1622,11 +1625,12 @@
                 ></select></label
               ><div class="full table-scroll spend-preview" ng-if="vm.budgetLineSpendDetails.length">
                 <table class="nested budget-line-pet-grid">
-                  <thead><tr><th>Select</th><th>Sr No</th><th>Date</th><th>ID</th><th>Department</th><th>Head</th><th>Topic</th><th>Vendor</th><th>Description</th><th>Cost Type</th><th>Unit Type</th><th>Unit(s)</th><th>Unit Price</th><th>CCY</th><th>FCY amt</th><th>AED amt</th><th>Cont.%</th><th>Final AED</th><th>GL#</th></tr></thead>
+                  <thead><tr><th>Select<span class="required-indicator required-group-indicator" ng-if="vm.budgetLineSpendDetails.length"> *</span></th><th>Sr No</th><th>Date</th><th>ID</th><th>Department</th><th>Head</th><th>Topic</th><th>Vendor</th><th>Description</th><th>Cost Type</th><th>Unit Type</th><th>Unit(s)</th><th>Unit Price</th><th>CCY</th><th>FCY amt</th><th>AED amt</th><th>Cont.%</th><th>Final AED</th><th>GL#</th></tr></thead>
                   <tbody><tr ng-repeat="item in vm.budgetLineSpendDetails track by item.spendItemId || $index"><td><input type="checkbox" ng-model="item.budgetLineSelected" ng-change="vm.onBudgetLineSpendSelectionChange(item)" /></td><td>{{item.serialNo}}</td><td>{{item.lineDate|date:'dd-MMM-yyyy'}}</td><td>{{item.lineId}}</td><td>{{item.department}}</td><td>{{item.head}}</td><td>{{item.topic}}</td><td><input ng-model="item.budgetLineVendor" ng-change="vm.onBudgetLineGridVendorChange(item)" /></td><td>{{item.description}}</td><td>{{item.costType}}</td><td>{{item.unitType}}</td><td>{{item.units}}</td><td>{{vm.amount(item.unitPrice)}}</td><td>{{item.currency}}</td><td>{{vm.amount(item.foreignAmount)}}</td><td>{{vm.amount(item.aedAmount)}}</td><td>{{item.contingencyPercent}}%</td><td>{{vm.amount(vm.budgetLineSpendItemApprovedAmount(item))}}</td><td>{{item.glNumber}}</td></tr></tbody>
                 </table>
-              </div
-              ><h3 class="form-section-title full" ng-if="vm.selectedPetLineBudgetLines().length">Existing budget lines for selected PET line</h3
+              </div>
+              <p class="full field-validation-message" ng-if="vm.form.showBudgetLineSelectionError" role="alert">Select one PET line for this Budget Line.</p>
+              <h3 class="form-section-title full" ng-if="vm.selectedPetLineBudgetLines().length">Existing budget lines for selected PET line</h3
               ><div class="full table-scroll spend-preview" ng-if="vm.selectedPetLineBudgetLines().length">
                 <table class="nested budget budget-line-existing-grid">
                   <thead><tr><th>Budget Line</th><th>Vendor</th><th>Description</th><th>Cost</th><th>CCY</th><th>GL</th><th>CAM ID</th><th>CAM Status</th><th>LPO Request</th><th>LPO Status</th><th>Invoices</th></tr></thead>
@@ -2035,16 +2039,16 @@
               <i data-lucide="cloud-upload" ng-if="vm.modal.kind!=='nonProject'"></i>
               <h3 ng-if="vm.modal.kind!=='nonProject'">Drop CSV, Excel, or attachments here</h3>
               <p ng-if="vm.modal.kind!=='nonProject'">{{vm.modal.help}}</p>
-              <input type="file" ng-if="vm.modal.kind!=='attachment'&&vm.modal.kind!=='sources'&&vm.modal.kind!=='nonProject'" accept=".csv,.xlsx,.xlsm" file-change="vm.setUploadFile($file)" />
-              <input type="file" ng-if="vm.modal.kind==='attachment'" multiple file-change="vm.setUploadFiles($files)" />
-              <input type="file" ng-if="vm.modal.kind==='sources'" multiple accept=".csv,.xlsx,.xlsm" file-change="vm.setUploadFiles($files)" />
+              <input type="file" ng-if="vm.modal.kind!=='attachment'&&vm.modal.kind!=='sources'&&vm.modal.kind!=='nonProject'" accept=".csv,.xlsx,.xlsm" aria-label="CSV or Excel file" ng-required="vm.modal.kind!=='pet'" file-change="vm.setUploadFile($file)" />
+              <input type="file" ng-if="vm.modal.kind==='attachment'" multiple aria-label="Supporting documents" required file-change="vm.setUploadFiles($files)" />
+              <input type="file" ng-if="vm.modal.kind==='sources'" multiple accept=".csv,.xlsx,.xlsm" aria-label="CAPEX/OPEX CSV or Excel file" required file-change="vm.setUploadFiles($files)" />
               <p ng-if="vm.uploadFile&&vm.modal.kind!=='nonProject'">Selected: {{vm.uploadFile.name}}<span ng-if="vm.uploadFiles.length>1"> + {{vm.uploadFiles.length-1}} more</span></p>
               <div class="non-project-entry" ng-if="vm.modal.kind==='nonProject'">
                 <div class="segmented" role="group" aria-label="OPEX Contract line item entry mode" ng-if="!vm.nonProjectEditId">
                   <button type="button" ng-class="{active:vm.nonProjectEntryMode==='manual'}" ng-click="vm.nonProjectEntryMode='manual'">Enter manually</button>
                   <button type="button" ng-class="{active:vm.nonProjectEntryMode==='upload'}" ng-click="vm.nonProjectEntryMode='upload'">Upload Excel / CSV</button>
                 </div>
-                <label class="file-field" ng-if="vm.nonProjectEntryMode==='upload'">Excel or CSV file<input type="file" accept=".csv,.xlsx,.xlsm" file-change="vm.setUploadFile($file)" /><span><i data-lucide="sheet"></i>{{vm.uploadFile ? vm.uploadFile.name : 'Choose CSV or Excel file'}}</span></label>
+                <label class="file-field" ng-if="vm.nonProjectEntryMode==='upload'">Excel or CSV file<input type="file" accept=".csv,.xlsx,.xlsm" file-change="vm.setUploadFile($file)" required /><span><i data-lucide="sheet"></i>{{vm.uploadFile ? vm.uploadFile.name : 'Choose CSV or Excel file'}}</span></label>
                 <label class="file-field">Supporting document (optional)<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg" file-change="vm.setNonProjectSupportingFile($file)" /><span><i data-lucide="paperclip"></i>{{vm.nonProjectSupportingFile ? vm.nonProjectSupportingFile.name : 'Choose supporting document'}}</span></label>
                 <a class="template-link" ng-if="vm.nonProjectEntryMode==='upload'" href="{{vm.modal.template}}" download><i data-lucide="download"></i>Download template (Budget Type must be OPEX)</a>
                 <div class="form-grid" ng-if="vm.nonProjectEntryMode==='manual'">
@@ -2091,9 +2095,10 @@
               </div>
               <div class="pet-upload-workspace" ng-if="vm.modal.kind==='pet'">
                 <div class="head-actions" style="justify-content:space-between">
-                  <strong>{{vm.uploadPreview.length}} PET row(s)</strong>
+                  <strong>{{vm.uploadPreview.length}} PET row(s)<span class="required-indicator required-group-indicator"> *</span></strong>
                   <button type="button" class="btn secondary" ng-click="vm.addPetUploadRow()"><i data-lucide="plus"></i>Add PET row</button>
                 </div>
+                <p class="field-validation-message" ng-if="vm.form.showPetUploadRowsError" role="alert">Add or upload at least one PET row before submitting.</p>
                 <div class="detail-grid" style="grid-template-columns:1fr">
                   <div><small>PET Reference No</small><strong>{{vm.form.code}}</strong></div>
                 </div>
@@ -2258,6 +2263,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=74"></script>
+    <script src="app/app.js?v=75"></script>
   </body>
 </html>
