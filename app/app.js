@@ -306,6 +306,7 @@
       ];
       vm.navTabs = [];
       vm.navOpen = true;
+      vm.topbarMenuOpen = false;
       vm.stages = ["ITA", "Design", "Develop", "UAT", "Staging", "Live"];
       vm.metrics = {
         projectsRegistered: 0,
@@ -463,7 +464,17 @@
       vm.authHelp = function () { return vm.auth.mode === "login" ? "Use your synchronized Active Directory email ID." : vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Set a new password and recovery question before entering the portal." : "This anonymous step is protected by your stored security challenge."; };
       vm.authAction = function () { return vm.auth.mode === "setup" && vm.auth.requiredSetup ? "Save credentials" : { login: "Sign in", setup: "Activate account", reset: "Verify answer", complete: "Reset password" }[vm.auth.mode]; };
       vm.enterPreview = function () { clearSessionData(); vm.budgetSourcesLoaded = true; vm.session = { displayName: "Preview User", email: "cards.requestor@dfm.ae", initials: "PU", roles: ["Requestor", "Reviewer", "Approver", "Admin"] }; vm.demo = true; vm.roleUsers = previewRoleUsers(); updateNavigation(); vm.updateRoleView(); vm.updateVendorView(); vm.updateGlView(); prepareProjects(); vm.updateView(); redraw(); };
-      vm.signOut = function () { clearSessionData(); vm.session = null; vm.demo = true; resetLoginAuth(); sessionStorage.removeItem("dfmToken"); sessionStorage.removeItem("dfmSession"); delete $http.defaults.headers.common.Authorization; redraw(); };
+      vm.signOut = function () { vm.topbarMenuOpen = false; clearSessionData(); vm.session = null; vm.demo = true; resetLoginAuth(); sessionStorage.removeItem("dfmToken"); sessionStorage.removeItem("dfmSession"); delete $http.defaults.headers.common.Authorization; redraw(); };
+      vm.toggleTopbarMenu = function () { vm.topbarMenuOpen = !vm.topbarMenuOpen; };
+      vm.setTabFromTopbarMenu = function (tabId) { vm.topbarMenuOpen = false; vm.setTab(tabId); };
+      vm.openProfileFromTopbarMenu = function () { vm.topbarMenuOpen = false; vm.openProfile(); };
+      vm.handleTopbarMenuKeydown = function (event) {
+        if (event.key !== "Escape" && event.key !== "Esc" && event.keyCode !== 27) return;
+        vm.topbarMenuOpen = false;
+        var toggle = document.getElementById("topbar-overflow-toggle");
+        if (toggle) toggle.focus();
+        event.preventDefault();
+      };
       function normalizeAuthEmail(value) {
         return String(value || "").trim().replace(/[;,]+$/g, "").trim().toLowerCase();
       }

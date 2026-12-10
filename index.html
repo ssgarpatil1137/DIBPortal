@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=54" />
+    <link rel="stylesheet" href="app/styles.css?v=55" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -35,10 +35,23 @@
         <i data-lucide="{{vm.navOpen?'panel-left-close':'panel-left-open'}}"></i>
       </button>
       <div class="user-area">
-        <span class="role-badge">{{(vm.session.roles || ['Requestor']).join(', ').replace('Master','Admin')}}</span>
+        <span class="role-badge topbar-role">{{(vm.session.roles || ['Requestor']).join(', ').replace('Master','Admin')}}</span>
         <span class="user-email" title="{{vm.session.email}}">{{vm.session.email}}</span>
-        <button class="btn secondary topbar-btn" type="button" ng-click="vm.openProfile()"><i data-lucide="user-cog"></i>My profile</button>
-        <button class="btn secondary topbar-btn" type="button" ng-click="vm.signOut()"><i data-lucide="log-out"></i>Sign out</button>
+        <button class="btn secondary topbar-btn topbar-profile" type="button" ng-click="vm.openProfile()"><i data-lucide="user-cog"></i>My profile</button>
+        <div class="topbar-overflow" ng-keydown="vm.handleTopbarMenuKeydown($event)">
+          <button id="topbar-overflow-toggle" class="btn secondary topbar-overflow-toggle" type="button" ng-click="vm.toggleTopbarMenu()" ng-attr-aria-expanded="{{vm.topbarMenuOpen}}" aria-controls="topbar-overflow-menu" aria-label="More account options" title="More account options">
+            <i data-lucide="ellipsis"></i><span>More</span>
+          </button>
+          <div id="topbar-overflow-menu" class="topbar-overflow-menu" ng-show="vm.topbarMenuOpen" role="group" aria-label="Additional account options">
+            <nav class="topbar-overflow-nav" aria-label="Workspace navigation">
+              <button type="button" ng-repeat="tab in vm.navTabs track by tab.id" ng-class="{active:vm.tab===tab.id}" ng-click="vm.setTabFromTopbarMenu(tab.id)">{{tab.label}}</button>
+            </nav>
+            <div class="topbar-overflow-divider"></div>
+            <span class="role-badge">{{(vm.session.roles || ['Requestor']).join(', ').replace('Master','Admin')}}</span>
+            <button class="btn secondary" type="button" ng-click="vm.openProfileFromTopbarMenu()"><i data-lucide="user-cog"></i>My profile</button>
+          </div>
+        </div>
+        <button class="btn secondary topbar-btn topbar-signout" type="button" ng-click="vm.signOut()"><i data-lucide="log-out"></i>Sign out</button>
       </div>
     </header>
     <aside id="workspace-navigation" class="workspace-sidebar" ng-if="vm.session" ng-class="{open:vm.navOpen}" ng-attr-aria-hidden="{{!vm.navOpen}}">
