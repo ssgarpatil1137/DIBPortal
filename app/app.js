@@ -3723,6 +3723,7 @@
             budgetLineId: line ? line.budgetLineId : null,
             vendorName: line ? line.vendor : vm.selectedProject.vendorName,
             glNumber: vm.isOpexContract(vm.selectedProject) ? null : line ? line.glNumber : vm.selectedProject.contractGlNumber,
+            invoiceMemoNumber: "",
             invoiceStatus: vm.isOpexContract(vm.selectedProject) ? "In Progress" : "Raised",
           },
         );
@@ -4047,7 +4048,7 @@
               : kind === "pet"
                 ? "Upload the Excel or CSV, review the rows below, edit any fields, or add PET rows manually before saving."
                 : kind === "contractInvoice"
-                  ? "Include an Invoice Date in yyyy-MM-dd format for every row. Budget Line ID is ignored; every imported invoice is linked directly to this OPEX Contract. Status must be In Progress or Paid."
+                  ? "Invoice Memo Number is optional. Include an Invoice Date in yyyy-MM-dd format for every row. Every imported invoice is linked directly to this OPEX Contract. Status must be In Progress or Paid."
                 : "Use the supplied columns in CSV, XLSX, or XLSM format. Invalid rows are rejected with a row-level reason.",
         };
         vm.uploadFile = null;
