@@ -752,7 +752,7 @@
           <div class="filters">
             <label class="search"><i data-lucide="search"></i><input ng-model="vm.roleSearch" ng-change="vm.updateRoleView()" placeholder="Search users" /></label>
             <select ng-model="vm.roleFilter" ng-change="vm.updateRoleView()"><option value="">All roles</option><option value="Reviewer">Reviewers</option><option value="Approver">Approvers</option><option value="Admin">Admins</option><option value="Requestor">Requestor only</option></select>
-            <select ng-model="vm.roleStatusFilter" ng-change="vm.updateRoleView()"><option value="">All account statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+            <select ng-model="vm.roleStatusFilter" ng-change="vm.updateRoleView()"><option value="">Status</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
             <button type="button" class="btn primary compact" ng-click="vm.openUser()"><i data-lucide="user-round-plus"></i>Add user</button>
           </div>
         </div>
