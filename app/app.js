@@ -8,7 +8,9 @@
         require: "ngModel",
         link: function (scope, element, attributes, ngModel) {
           var closeAfterSelection = function () {
-            if (element.data("select2")) element.select2("close");
+            $timeout(function () {
+              if (element.data("select2")) element.select2("close");
+            }, 0, false);
           };
           if (attributes.closeAfterSelect === "true") element.on("select2:select", closeAfterSelection);
           $timeout(function () {
@@ -1473,6 +1475,18 @@
             return false;
           }
         }
+        var rowMatch = /^row\s+(\d+)$/i.exec(String(rowLabel || ""));
+        if (rowMatch) {
+          var rowIndex = Number(rowMatch[1]) - 1;
+          var controls = document.querySelectorAll('.modal .pet-upload-grid [ng-model="row.' + fieldKey + '"], .modal .decision-lines-table [ng-model="row.' + fieldKey + '"]');
+          var rowControl = controls[rowIndex];
+          var form = document.querySelector(".modal form");
+          if (rowControl && form) {
+            setRequiredFieldError(rowControl, form, message);
+            if (rowControl.focus) rowControl.focus();
+            return false;
+          }
+        }
         noticeError(message);
         return false;
       }
@@ -1586,7 +1600,7 @@
       }
       function validatePetLineVendors() {
         for (var rowIndex = 0; rowIndex < (vm.uploadPreview || []).length; rowIndex++) {
-          if (!String(vm.uploadPreview[rowIndex].vendor || "").trim()) { noticeError("Vendor is required on PET line " + (rowIndex + 1) + "."); return false; }
+          if (!String(vm.uploadPreview[rowIndex].vendor || "").trim()) return petUploadRowError("row " + (rowIndex + 1), "vendor", "Vendor is required.");
         }
         return true;
       }
@@ -3121,6 +3135,7 @@
         if (!keepPage || vm.platformPage > vm.platformPageCount) vm.platformPage = 1;
         var start = (vm.platformPage - 1) * vm.platformPageSize;
         vm.visiblePlatforms = filtered.slice(start, start + vm.platformPageSize);
+        redraw();
       };
       vm.updateGlView = function (keepPage) {
         var query = (vm.glSearch || "").toLowerCase();
@@ -3142,7 +3157,7 @@
           if (user.elevatedRole === "Admin") vm.roleSummary.admin++;
         });
         var filtered = (vm.roleUsers || []).filter(function (user) {
-          var queryMatch = !query || [user.displayName, user.email, user.roleList, user.isActive ? "active" : "inactive", user.portalAccess ? "portal enabled" : "portal disabled"].join(" ").toLowerCase().indexOf(query) >= 0;
+          var queryMatch = !query || [user.displayName, user.email, user.roleList, user.elevatedRole, user.elevatedRole === "Admin" ? "Master" : "", user.isActive ? "active" : "inactive", user.portalAccess ? "portal enabled" : "portal disabled"].join(" ").toLowerCase().indexOf(query) >= 0;
           var roleMatch = !vm.roleFilter || user.elevatedRole === vm.roleFilter || (vm.roleFilter === "Requestor" && !user.elevatedRole);
           var statusMatch = !vm.roleStatusFilter || (vm.roleStatusFilter === "active" && user.isActive) || (vm.roleStatusFilter === "inactive" && !user.isActive);
           return queryMatch && roleMatch && statusMatch;
@@ -3358,6 +3373,19 @@
           title: project.jiraKey || project.projectCode,
         };
         redraw();
+      };
+      vm.deleteBudgetSource = function (budget) {
+        if (!budget || !window.confirm("Delete " + budget.budgetType + " source " + budget.externalId + "? Sources linked to projects or financial activity cannot be deleted.")) return;
+        if (vm.demo) {
+          vm.budgets = (vm.budgets || []).filter(function (item) { return Number(item.budgetSourceId) !== Number(budget.budgetSourceId); });
+          vm.updateBudgetView(true);
+          notice("Budget source deleted");
+          return;
+        }
+        $http.delete("api/portfolio/budgets/" + budget.budgetSourceId).then(function () {
+          notice("Budget source deleted");
+          loadDashboard();
+        }, function (response) { noticeError(responseMessage(response, "Unable to delete the budget source.")); });
       };
       vm.openBudgetUsageProject = function (row) {
         var project = (vm.projects || []).filter(function (item) { return item.projectId === row.projectId || item.projectCode === row.projectCode || item.projectName === row.projectName; })[0];
@@ -4313,6 +4341,7 @@
         vm.uploadFile = null;
         vm.nonProjectSupportingFile = null;
         vm.nonProjectEditId = null;
+        vm.petRowEditor = null;
         vm.uploadPreview = [];
         vm.bulkDecisionItems = [];
         vm.decisionPetRows = [];
@@ -5407,6 +5436,11 @@
         var control = event.target;
         if (!control || !/^(INPUT|SELECT|TEXTAREA)$/.test(String(control.tagName || "")) || !control.classList.contains("required-invalid")) return;
         var form = control.form;
+        var current = control.parentElement;
+        while (!form && current && current !== document.body) {
+          if (current.classList && current.classList.contains("pet-row-card")) form = current;
+          current = current.parentElement;
+        }
         if (!form || requiredFieldMissingValue(control, form) || (control.willValidate && control.validity && !control.validity.valid)) return;
         clearRequiredFieldErrorForControl(control, form);
       }

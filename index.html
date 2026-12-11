@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=62" />
+    <link rel="stylesheet" href="app/styles.css?v=64" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -24,19 +24,19 @@
       </form>
     </section>
     <header class="topbar" ng-if="vm.session">
-      <div class="brand">
+      <button class="brand brand-home" type="button" ng-click="vm.setTab('portfolio')" aria-label="Go to portfolio home" title="Portfolio home">
         <img class="falcon-logo" src="assets/falcon-logo.svg" alt="Falcon" />
         <div>
           <strong>Falcon</strong
           ><small>Demand &amp; PET control</small>
         </div>
-      </div>
+      </button>
       <button class="icon-btn nav-toggle" type="button" ng-click="vm.navOpen=!vm.navOpen" ng-attr-aria-expanded="{{vm.navOpen}}" ng-attr-aria-label="{{vm.navOpen ? 'Close navigation' : 'Open navigation'}}" aria-controls="workspace-navigation" ng-attr-title="{{vm.navOpen ? 'Close navigation' : 'Open navigation'}}">
         <i data-lucide="{{vm.navOpen?'panel-left-close':'panel-left-open'}}"></i>
       </button>
       <div class="user-area">
         <span class="role-badge topbar-role">{{(vm.session.roles || ['Requestor']).join(', ').replace('Master','Admin')}}</span>
-        <span class="user-email" title="{{vm.session.email}}">{{vm.session.email}}</span>
+        <span class="user-display-name" title="{{vm.session.email}}">{{vm.session.displayName||vm.session.email}}</span>
         <button class="btn secondary topbar-btn topbar-profile" type="button" ng-click="vm.openProfile()"><i data-lucide="user-cog"></i>My profile</button>
         <div class="topbar-overflow" ng-keydown="vm.handleTopbarMenuKeydown($event)">
           <button id="topbar-overflow-toggle" class="btn secondary topbar-overflow-toggle" type="button" ng-click="vm.toggleTopbarMenu()" ng-attr-aria-expanded="{{vm.topbarMenuOpen}}" aria-controls="topbar-overflow-menu" aria-label="More account options" title="More account options">
@@ -646,7 +646,7 @@
           <table class="data-table budget-register">
             <thead><tr><th>Type</th><th>Source</th><th>Description</th><th>Budget</th><th>CET Utilization</th><th>Actual Utilization</th><th>Available</th><th>Locked</th><th>Net balance</th><th>Action</th></tr></thead>
             <tbody>
-              <tr ng-repeat="budget in vm.visibleBudgets track by budget.budgetSourceId" ng-class="{'selected-source-row':vm.isBudgetSourceUsageOpen(budget)}"><td><span class="budget-type">{{budget.budgetType}}</span></td><td><button type="button" class="link-btn budget-source-link" title="View utilized projects" ng-click="vm.openBudgetSourceUsage(budget)">{{budget.externalId}}</button></td><td title="{{budget.description}}"><span class="truncate-cell wide-cell">{{budget.description}}</span></td><td>{{vm.money(budget.budget)}}</td><td>{{vm.money(budget.utilization)}}</td><td>{{vm.money(budget.actualUtilization)}}</td><td>{{vm.money(budget.availableBudget)}}</td><td>{{vm.money(budget.lockedAmount)}}</td><td>{{vm.money(budget.netBalance)}}</td><td><button class="icon-btn" ng-if="vm.hasRole('Admin')" title="Edit budget" ng-click="vm.openBudget(budget)"><i data-lucide="pencil"></i></button></td></tr>
+              <tr ng-repeat="budget in vm.visibleBudgets track by budget.budgetSourceId" ng-class="{'selected-source-row':vm.isBudgetSourceUsageOpen(budget)}"><td><span class="budget-type">{{budget.budgetType}}</span></td><td><button type="button" class="link-btn budget-source-link" title="View utilized projects" ng-click="vm.openBudgetSourceUsage(budget)">{{budget.externalId}}</button></td><td title="{{budget.description}}"><span class="truncate-cell wide-cell">{{budget.description}}</span></td><td>{{vm.money(budget.budget)}}</td><td>{{vm.money(budget.utilization)}}</td><td>{{vm.money(budget.actualUtilization)}}</td><td>{{vm.money(budget.availableBudget)}}</td><td>{{vm.money(budget.lockedAmount)}}</td><td>{{vm.money(budget.netBalance)}}</td><td><button class="icon-btn" ng-if="vm.hasRole('Admin')" title="Edit budget" ng-click="vm.openBudget(budget)"><i data-lucide="pencil"></i></button><button class="icon-btn" ng-if="vm.hasRole('Admin')" title="Delete budget source" ng-click="vm.deleteBudgetSource(budget)"><i data-lucide="trash-2"></i></button></td></tr>
               <tr ng-if="!vm.visibleBudgets.length"><td colspan="10"><div class="empty inline-empty"><i data-lucide="landmark"></i><strong>No budget sources match the search.</strong></div></td></tr>
             </tbody>
           </table>
@@ -2263,6 +2263,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=78"></script>
+    <script src="app/app.js?v=79"></script>
   </body>
 </html>

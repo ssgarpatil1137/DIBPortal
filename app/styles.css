@@ -65,6 +65,20 @@ textarea:focus-visible {
   gap: 11px;
   min-width: 238px;
 }
+.brand-home {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.brand-home:focus-visible {
+  outline: 2px solid #d6b45e;
+  outline-offset: 4px;
+}
 .brand-mark {
   width: 38px;
   height: 38px;
@@ -281,7 +295,7 @@ svg {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.user-email {
+.user-display-name {
   max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1895,7 +1909,7 @@ body {
   gap: 8px;
 }
 .role-badge,
-.user-email {
+.user-display-name {
   max-width: 210px;
 }
 main {
@@ -3476,7 +3490,7 @@ textarea {
     min-width: 36px;
     min-height: 32px;
   }
-  .user-email {
+  .user-display-name {
     grid-column: 2 / 3;
     grid-row: 2;
     justify-self: end;
@@ -3598,7 +3612,7 @@ textarea {
   }
 }
 @media (max-width: 520px) {
-  .user-email {
+  .user-display-name {
     display: none;
   }
   .role-badge {
@@ -4757,7 +4771,7 @@ table td {
   justify-content: flex-end;
   gap: clamp(6px, 0.8vw, 12px);
 }
-.topbar .user-email {
+.topbar .user-display-name {
   flex: 0 1 auto;
   min-width: 0;
   max-width: min(40vw, 480px);
@@ -4848,7 +4862,7 @@ table td {
   .topbar .user-area {
     gap: 7px;
   }
-  .topbar .user-email {
+  .topbar .user-display-name {
     flex: 1 1 180px;
     max-width: none;
     overflow: visible;
@@ -4900,7 +4914,7 @@ table td {
   .topbar .topbar-profile {
     display: none;
   }
-  .topbar .user-email {
+  .topbar .user-display-name {
     grid-area: email;
     display: block !important;
     width: auto;
@@ -4954,6 +4968,8 @@ table td {
 }
 
 .user-management-workspace .section-bar {
+  position: static;
+  top: auto;
   display: grid;
   grid-template-columns: minmax(260px, 1fr) minmax(0, 900px);
   align-items: center;

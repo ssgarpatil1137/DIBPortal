@@ -1735,6 +1735,38 @@ COMMIT;", P("@Id", budgetSourceId), P("@Description", description), P("@Budget",
             }
         }
 
+        [ApiAuthorize("Admin", "Master"), HttpDelete, Route("budgets/{budgetSourceId:int}")]
+        public IHttpActionResult DeleteBudgetSource(int budgetSourceId)
+        {
+            try
+            {
+                Db.Execute(@"SET XACT_ABORT ON;
+IF NOT EXISTS(SELECT 1 FROM dbo.Users u JOIN dbo.UserRoles ur ON ur.UserId=u.UserId JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE u.Email=@User AND r.Name IN ('Admin','Master'))
+ THROW 50006,'Only Admin or Master can delete CAPEX/OPEX sources.',1;
+BEGIN TRAN;
+DECLARE @ExternalId nvarchar(100),@BudgetType nvarchar(10),@Utilization decimal(19,2),@ActualUtilization decimal(19,2),@LockedAmount decimal(19,2),@ClaimAmount decimal(19,2);
+SELECT @ExternalId=ExternalId,@BudgetType=BudgetType,@Utilization=Utilization,@ActualUtilization=ActualUtilization,@LockedAmount=LockedAmount,@ClaimAmount=ClaimAmount
+FROM dbo.BudgetSources WITH(UPDLOCK,HOLDLOCK)
+WHERE BudgetSourceId=@Id;
+IF @ExternalId IS NULL THROW 50007,'Budget source was not found.',1;
+IF EXISTS(SELECT 1 FROM dbo.Projects WHERE BudgetSourceId=@Id)
+ OR (@BudgetType='OPEX' AND EXISTS(SELECT 1 FROM dbo.NonProjectOpexLines WHERE OpexReference=@ExternalId))
+ THROW 50009,'This budget source is linked to project or OPEX records and cannot be deleted.',1;
+IF ISNULL(@Utilization,0)<>0 OR ISNULL(@ActualUtilization,0)<>0 OR ISNULL(@LockedAmount,0)<>0 OR ISNULL(@ClaimAmount,0)<>0
+ THROW 50010,'This budget source has financial activity and cannot be deleted.',1;
+INSERT dbo.AuditLog(EntityType,EntityId,ActionName,UserEmail)
+VALUES('BudgetSource',@Id,'Delete',@User);
+DELETE FROM dbo.BudgetSources WHERE BudgetSourceId=@Id;
+COMMIT;", P("@Id", budgetSourceId), P("@User", User.Identity.Name));
+                return Ok();
+            }
+            catch (SqlException ex)
+            {
+                if (ex.Number == 50007) return NotFound();
+                return BadRequest(ex.Message);
+            }
+        }
+
         [ApiAuthorize("Admin", "Master"), HttpPost, Route("budgets")]
         public IHttpActionResult CreateBudget(BudgetSourceCreateRequest value)
         {
