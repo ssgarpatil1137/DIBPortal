@@ -78,17 +78,17 @@
       vm.tab = "portfolio";
       vm.reportSection = "overview";
       vm.reportSections = {
-        overview: { title: "Executive overview", description: "Portfolio health, financial position, and immediate priorities." },
-        approval: { title: "Approval monitoring", description: "Pending CAM and LPO records requiring follow-up." },
-        "financial-pets": { title: "PET disposition", description: "Approved, in-flight, and rejected PET requests." },
-        "financial-capex": { title: "CAPEX budget utilization", description: "Approved commitments against the CAPEX budget." },
-        "financial-opex": { title: "OPEX budget utilization", description: "Approved commitments against the OPEX budget." },
-        "financial-invoices": { title: "Invoice position", description: "Outstanding and settled invoices across the portfolio." },
-        "financial-years": { title: "Multi-year expenditure", description: "Invoice expenditure by year, department, vendor, platform, and project." },
-        vendor: { title: "Vendor spend", description: "Awarded value, utilization, outstanding balance, and pending items by vendor." },
-        "platform-contracts": { title: "Platform-wise OPEX Contracts", description: "Contract and invoice exposure grouped by platform." },
-        "contract-register": { title: "Contract register", description: "OPEX Contract status, value, expiry, and invoice position." },
-        projects: { title: "Project details", description: "Search and review project ownership, budget, PET, and invoice information." },
+        overview: { title: "Executive Overview", description: "Portfolio health, financial position, and immediate priorities." },
+        approval: { title: "Approval Monitoring", description: "Pending CAM and LPO records requiring follow-up." },
+        "financial-pets": { title: "PET Disposition", description: "Approved, in-flight, and rejected PET requests." },
+        "financial-capex": { title: "CAPEX Budget Utilization", description: "Approved commitments against the CAPEX budget." },
+        "financial-opex": { title: "OPEX Budget Utilization", description: "Approved commitments against the OPEX budget." },
+        "financial-invoices": { title: "Invoice Position", description: "Outstanding and settled invoices across the portfolio." },
+        "financial-years": { title: "Multi-Year Expenditure", description: "Invoice expenditure by year, department, vendor, platform, and project." },
+        vendor: { title: "Vendor Spend", description: "Awarded value, utilization, outstanding balance, and pending items by vendor." },
+        "platform-contracts": { title: "Platform-Wise OPEX Contracts", description: "Contract and invoice exposure grouped by platform." },
+        "contract-register": { title: "Contract Register", description: "OPEX Contract status, value, expiry, and invoice position." },
+        projects: { title: "Project Details", description: "Search and review project ownership, budget, PET, and invoice information." },
       };
       vm.demo = true;
       vm.search = "";
@@ -341,14 +341,14 @@
       vm.pageTitle = function () {
         if (vm.tab === "reports") return (vm.reportSections[vm.reportSection] || vm.reportSections.overview).title;
         return {
-          portfolio: "Projects & financial workflow",
-          opexContracts: "OPEX Contract register",
-          approvals: "PET review & approval queue",
-          budgets: "Budget source control",
-          currencies: "Currency maintenance",
-          vendors: "Vendor maintenance",
-          platforms: "Platform maintenance",
-          roles: "User management",
+          portfolio: "Projects & Financial Workflow",
+          opexContracts: "OPEX Contract Register",
+          approvals: "PET Review & Approval Queue",
+          budgets: "Budget Source Control",
+          currencies: "Currency Maintenance",
+          vendors: "Vendor Maintenance",
+          platforms: "Platform Maintenance",
+          roles: "User Management",
         }[vm.tab];
       };
       function clearSessionData() {
