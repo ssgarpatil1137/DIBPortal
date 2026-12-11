@@ -14,7 +14,7 @@
           };
           if (attributes.closeAfterSelect === "true") element.on("select2:select", closeAfterSelection);
           $timeout(function () {
-            element.select2({ width: "100%", placeholder: attributes.placeholder || "Select an option", allowClear: true });
+            element.select2({ width: "100%", placeholder: attributes.placeholder || "", allowClear: true });
           }, 0, false);
           // Angular's own select/ngOptions directive already listens for native "change" and updates
           // ngModel (translating ng-options "as" values correctly); do not also set the view value
