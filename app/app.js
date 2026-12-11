@@ -5039,7 +5039,9 @@
           var sourceId = String(sourceForm.externalId || "").trim();
           if (!sourceId) { noticeError("ID is required."); return; }
           if (sourceId.length > 100) { noticeError("ID cannot exceed 100 characters."); return; }
-          var sourcePayload = { budgetType: sourceForm.budgetType, externalId: sourceId, description: String(sourceForm.description || "").trim() };
+          var description = String(sourceForm.description || "").trim();
+          if (!description) { noticeError("Description is required."); return; }
+          var sourcePayload = { budgetType: sourceForm.budgetType, externalId: sourceId, description: description };
           for (var fieldIndex = 0; fieldIndex < vm.budgetSourceAmountFields.length; fieldIndex++) {
             var field = vm.budgetSourceAmountFields[fieldIndex];
             if (!validateNumericInput(sourceForm[field.key], field.label, !field.required)) return;

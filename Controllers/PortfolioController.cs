@@ -1771,8 +1771,10 @@ COMMIT;", P("@Id", budgetSourceId), P("@User", User.Identity.Name));
             if (value == null) return BadRequest("Budget source details are required.");
             var budgetType = (value.BudgetType ?? "").Trim().ToUpperInvariant();
             var externalId = (value.ExternalId ?? "").Trim();
+            var description = (value.Description ?? "").Trim();
             if (budgetType != "CAPEX" && budgetType != "OPEX") return BadRequest("Budget Type must be CAPEX or OPEX.");
             if (externalId.Length == 0) return BadRequest("ID is required.");
+            if (description.Length == 0) return BadRequest("Description is required.");
             if (!value.Budget.HasValue) return BadRequest("Budget is required.");
             try
             {
@@ -1782,7 +1784,7 @@ COMMIT;", P("@Id", budgetSourceId), P("@User", User.Identity.Name));
                 var rows = new List<List<string>>
                 {
                     new List<string> { "Type", "ID", "Description", "Budget", "Actual Utilization", "Available Budget", "Locked Amt", "Budget after Locked Amt", "Claim Amt", "Net Balance" },
-                    new List<string> { budgetType, externalId, (value.Description ?? "").Trim(), SourceAmountText(value.Budget), SourceAmountText(value.ActualUtilization ?? value.Utilization), SourceAmountText(value.AvailableBudget),
+                    new List<string> { budgetType, externalId, description, SourceAmountText(value.Budget), SourceAmountText(value.ActualUtilization ?? value.Utilization), SourceAmountText(value.AvailableBudget),
                         SourceAmountText(value.LockedAmount), SourceAmountText(value.BudgetAfterLocked), SourceAmountText(value.ClaimAmount), SourceAmountText(value.NetBalance) }
                 };
                 CsvBulkImporter.ImportBudgetSources(rows, "Manual entry", User.Identity.Name);

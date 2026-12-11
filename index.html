@@ -1857,7 +1857,7 @@
               <h3 class="form-section-title full">Source details</h3>
               <label>Budget Type<select ng-model="vm.form.budgetType" required><option value="">Select</option><option>CAPEX</option><option>OPEX</option></select></label
               ><label>ID<input ng-model="vm.form.externalId" maxlength="100" placeholder="e.g. IT_OPEX_Sub_1_2026" required /></label
-              ><label class="full">Description<input ng-model="vm.form.description" maxlength="1000" /></label>
+              ><label class="full">Description<input ng-model="vm.form.description" maxlength="1000" required /></label>
               <h3 class="form-section-title full">Balances</h3>
               <label ng-repeat="field in vm.budgetSourceAmountFields">{{field.label}}<input type="text" inputmode="decimal" ng-model="vm.form[field.key]" ng-required="field.required" placeholder="{{field.required?'Required':'Optional - calculated when blank'}}" /></label>
             </div>
