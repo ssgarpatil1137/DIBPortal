@@ -2494,8 +2494,13 @@ main {
 }
 .budget-register th:nth-child(10),
 .budget-register td:nth-child(10) {
-  width: 72px;
+  width: 96px;
   text-align: center;
+}
+.budget-register td:nth-child(10) .icon-btn {
+  display: inline-grid;
+  vertical-align: middle;
+  margin: 0 3px;
 }
 .budget-source-link {
   max-width: 100%;
