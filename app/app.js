@@ -3952,6 +3952,20 @@
         };
         redraw();
       };
+      vm.deleteVendor = function (vendor) {
+        if (!vendor || !window.confirm("Delete vendor \"" + vendor.name + "\"? Vendors assigned to OPEX Contracts cannot be deleted. This cannot be undone.")) return;
+        var removeVendor = function () {
+          vm.vendors = (vm.vendors || []).filter(function (item) { return Number(item.vendorId) !== Number(vendor.vendorId); });
+          vm.updateVendorView(true);
+          notice("Vendor deleted");
+          redraw();
+        };
+        if (vm.demo) {
+          removeVendor();
+          return;
+        }
+        $http.delete("api/portfolio/vendors/" + vendor.vendorId).then(removeVendor, function (response) { noticeError(responseMessage(response, "Unable to delete vendor.")); });
+      };
       vm.openVendorContracts = function (vendor) {
         if (!vendor) return;
         vm.vendorContractsVendor = vendor;

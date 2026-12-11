@@ -645,6 +645,28 @@ namespace DFM.Web.Controllers
             catch (SqlException ex) { return BadRequest(ex.Message); }
         }
 
+        [ApiAuthorize("Admin", "Master"), HttpDelete, Route("vendors/{vendorId:int}")]
+        public IHttpActionResult DeleteVendor(int vendorId)
+        {
+            try
+            {
+                Db.Execute(@"SET XACT_ABORT ON; BEGIN TRAN;
+                    IF NOT EXISTS(SELECT 1 FROM dbo.Vendors WITH (UPDLOCK,HOLDLOCK) WHERE VendorId=@VendorId)
+                        THROW 50072,'Vendor was not found.',1;
+                    IF EXISTS(SELECT 1 FROM dbo.Projects WITH (UPDLOCK,HOLDLOCK) WHERE VendorId=@VendorId)
+                        THROW 50073,'Vendor is assigned to an OPEX Contract and cannot be deleted. Deactivate it instead.',1;
+                    DELETE dbo.Vendors WHERE VendorId=@VendorId;
+                    COMMIT;", P("@VendorId", vendorId));
+                return Ok();
+            }
+            catch (SqlException ex)
+            {
+                if (ex.Number == 50072) return NotFound();
+                if (ex.Number == 50073 || ex.Number == 547) return BadRequest("Vendor is assigned to an OPEX Contract and cannot be deleted. Deactivate it instead.");
+                return BadRequest(ex.Message);
+            }
+        }
+
         private const string PlatformSelect = @"SELECT pl.PlatformId,pl.Name,pl.Description,pl.Department,pl.IsActive,pl.CreatedUtc,pl.CreatedBy,pl.UpdatedUtc,pl.UpdatedBy,
             (SELECT COUNT(*) FROM dbo.Projects p WHERE p.PlatformId=pl.PlatformId) ContractCount
             FROM dbo.Platforms pl";

@@ -2623,8 +2623,21 @@ main {
 }
 .vendor-register th:nth-child(4),
 .vendor-register td:nth-child(4) {
-  width: 64px;
+  width: 92px;
   text-align: center;
+  white-space: nowrap;
+}
+.vendor-register td.vendor-actions .row-actions {
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  width: max-content;
+  margin: 0 auto;
+}
+.vendor-register td.vendor-actions .icon-btn {
+  display: inline-grid;
+  flex: 0 0 26px;
+  vertical-align: middle;
 }
 .count-chip {
   min-width: 22px;
@@ -3349,6 +3362,11 @@ textarea {
   min-width: 100%;
   table-layout: auto;
 }
+.workspace > .table-scroll > .data-table.vendor-register {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
 .workspace > .table-scroll > .data-table:not(.project-register-table) th,
 .workspace > .table-scroll > .data-table:not(.project-register-table) td,
 .reports > .table-scroll > .data-table th,
@@ -3448,6 +3466,11 @@ textarea {
   .workspace > .table-scroll > .data-table:not(.project-register-table),
   .reports > .table-scroll > .data-table {
     min-width: 980px;
+  }
+  .workspace > .table-scroll > .data-table.vendor-register {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
   }
 }
 @media (max-width: 760px) {
