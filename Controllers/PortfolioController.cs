@@ -1704,14 +1704,35 @@ DELETE FROM dbo.Invoices WHERE InvoiceId=@InvoiceId;",
             if (description.Length == 0) return BadRequest("Description is required.");
             if (value.Budget < 0) return BadRequest("Budget must be zero or greater.");
             if (value.ActualUtilization.HasValue && value.ActualUtilization.Value < 0) return BadRequest("Actual Utilization must be zero or greater.");
-            var current = Db.Query("SELECT Budget,Utilization,AvailableBudget FROM dbo.BudgetSources WHERE BudgetSourceId=@Id", P("@Id", budgetSourceId)).FirstOrDefault();
-            if (current == null) return NotFound();
-            var oldBudget = Convert.ToDecimal(current["Budget"]);
-            var utilization = Convert.ToDecimal(current["Utilization"]);
-            var available = Convert.ToDecimal(current["AvailableBudget"]) + (value.Budget - oldBudget);
-            if (available < 0) return BadRequest("Budget cannot be below the amount already utilized or reserved.");
-            Db.Execute("EXEC dbo.sp_UpdateBudget @Id,@Description,@Budget,@Utilization,@Available,@User,@ActualUtilization,@LockedAmount,@NetBalance", P("@Id", budgetSourceId), P("@Description", description), P("@Budget", value.Budget), P("@Utilization", utilization), P("@Available", available), P("@User", User.Identity.Name), P("@ActualUtilization", value.ActualUtilization), P("@LockedAmount", value.LockedAmount), P("@NetBalance", value.NetBalance));
-            return Ok();
+            try
+            {
+                Db.Execute(@"SET XACT_ABORT ON;
+IF NOT EXISTS(SELECT 1 FROM dbo.Users u JOIN dbo.UserRoles ur ON ur.UserId=u.UserId JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE u.Email=@User AND r.Name IN ('Admin','Master'))
+ THROW 50006,'Only Admin or Master can edit CAPEX/OPEX.',1;
+BEGIN TRAN;
+DECLARE @CurrentBudget decimal(19,2),@CurrentUtilization decimal(19,2),@Available decimal(19,2);
+SELECT @CurrentBudget=Budget,@CurrentUtilization=Utilization,@Available=AvailableBudget
+FROM dbo.BudgetSources WITH(UPDLOCK,HOLDLOCK)
+WHERE BudgetSourceId=@Id;
+IF @CurrentBudget IS NULL THROW 50007,'Budget source was not found.',1;
+SET @Available=@Available+(@Budget-@CurrentBudget);
+IF @Available<0 THROW 50008,'Budget cannot be below the amount already utilized or reserved.',1;
+UPDATE dbo.BudgetSources
+SET Description=@Description,Budget=@Budget,Utilization=@CurrentUtilization,AvailableBudget=@Available,
+ ActualUtilization=ISNULL(@ActualUtilization,ActualUtilization),
+ LockedAmount=ISNULL(@LockedAmount,LockedAmount),NetBalance=ISNULL(@NetBalance,NetBalance),
+ UpdatedUtc=SYSUTCDATETIME()
+WHERE BudgetSourceId=@Id;
+INSERT dbo.AuditLog(EntityType,EntityId,ActionName,UserEmail)
+VALUES('BudgetSource',@Id,'Update',@User);
+COMMIT;", P("@Id", budgetSourceId), P("@Description", description), P("@Budget", value.Budget), P("@User", User.Identity.Name), P("@ActualUtilization", value.ActualUtilization), P("@LockedAmount", value.LockedAmount), P("@NetBalance", value.NetBalance));
+                return Ok();
+            }
+            catch (SqlException ex)
+            {
+                if (ex.Number == 50007) return NotFound();
+                return BadRequest(ex.Message);
+            }
         }
 
         [ApiAuthorize("Admin", "Master"), HttpPost, Route("budgets")]
