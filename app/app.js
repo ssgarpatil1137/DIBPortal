@@ -2991,11 +2991,12 @@
             (contractsPage ? (!vm.contractYearFilter || p.contractYear === vm.contractYearFilter) : true) &&
             (!query || [
                 vm.projectDisplayId(p),
-                p.projectId,
-                p.projectCode,
-                p.jiraKey,
                 p.projectName,
+                p.projectType,
                 p.accountableExecLead,
+                p.smeLead,
+                p.projectManager,
+                p.requestorName,
                 p.requestorEmail,
                 p.platformName,
                 p.vendorName,
