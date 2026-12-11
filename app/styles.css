@@ -2623,7 +2623,7 @@ main {
 }
 .vendor-register th:nth-child(4),
 .vendor-register td:nth-child(4) {
-  width: 92px;
+  width: 112px;
   text-align: center;
   white-space: nowrap;
 }
@@ -2638,6 +2638,14 @@ main {
   display: inline-grid;
   flex: 0 0 26px;
   vertical-align: middle;
+}
+.vendor-register td.vendor-actions .vendor-delete-btn {
+  color: #a33a32;
+  border-color: #e8c7c3;
+}
+.vendor-register td.vendor-actions .vendor-delete-btn:hover {
+  background: #fff3f1;
+  border-color: #d7aaa5;
 }
 .count-chip {
   min-width: 22px;

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Falcon Portfolio</title>
     <link rel="stylesheet" href="vendor/select2.min.css" />
-    <link rel="stylesheet" href="app/styles.css?v=65" />
+    <link rel="stylesheet" href="app/styles.css?v=66" />
   </head>
   <body ng-controller="PortfolioController as vm" ng-cloak>
     <section class="auth-shell" ng-if="!vm.session">
@@ -692,7 +692,7 @@
           <table class="data-table vendor-register">
             <thead><tr><th>Vendor name</th><th>Status</th><th>Contracts</th><th>Action</th></tr></thead>
             <tbody>
-              <tr ng-repeat="vendor in vm.visibleVendors track by vendor.vendorId"><td>{{vendor.name}}</td><td><span class="status" ng-class="vendor.isActive?'approved':'rejected'">{{vendor.isActive?'Active':'Inactive'}}</span></td><td><button type="button" class="link-btn" ng-click="vm.openVendorContracts(vendor)">View contracts</button></td><td><button class="icon-btn" title="Edit vendor" ng-click="vm.openVendor(vendor)"><i data-lucide="pencil"></i></button></td></tr>
+              <tr ng-repeat="vendor in vm.visibleVendors track by vendor.vendorId"><td>{{vendor.name}}</td><td><span class="status" ng-class="vendor.isActive?'approved':'rejected'">{{vendor.isActive?'Active':'Inactive'}}</span></td><td><button type="button" class="link-btn" ng-click="vm.openVendorContracts(vendor)">View contracts</button></td><td class="vendor-actions"><div class="row-actions"><button type="button" class="icon-btn" title="Edit vendor" ng-click="vm.openVendor(vendor)"><i data-lucide="pencil"></i></button><button type="button" class="btn compact secondary vendor-delete-btn" title="Delete vendor" ng-click="vm.deleteVendor(vendor)"><i data-lucide="trash-2"></i>Delete</button></div></td></tr>
               <tr ng-if="!vm.visibleVendors.length"><td colspan="4"><div class="empty inline-empty"><i data-lucide="store"></i><strong>No vendors match the search.</strong></div></td></tr>
             </tbody>
           </table>
@@ -2263,6 +2263,6 @@
     <script src="vendor/select2.min.js"></script>
     <script src="vendor/angular.min.js"></script>
     <script src="vendor/lucide.min.js"></script>
-    <script src="app/app.js?v=82"></script>
+    <script src="app/app.js?v=83"></script>
   </body>
 </html>
