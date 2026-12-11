@@ -1221,6 +1221,7 @@
         vm.openPetUploadRow();
       };
       vm.openPetUploadRow = function (row) {
+        vm.petVendorDropdownOpen = false;
         vm.petRowEditor = {
           original: row || null,
           row: preparePetUploadRow(row ? angular.copy(row) : {}, !row),
@@ -1234,8 +1235,51 @@
         redraw();
       };
       vm.closePetUploadRow = function () {
+        vm.petVendorDropdownOpen = false;
         vm.petRowEditor = null;
         redraw();
+      };
+      vm.openPetVendorDropdown = function () {
+        vm.petVendorDropdownOpen = true;
+        vm.petVendorActiveIndex = -1;
+      };
+      vm.closePetVendorDropdown = function () {
+        vm.petVendorDropdownOpen = false;
+        vm.petVendorActiveIndex = -1;
+      };
+      vm.filterPetVendorDropdown = function () {
+        vm.petVendorActiveIndex = -1;
+      };
+      vm.petVendorDropdownOptions = function () {
+        var query = String(vm.petRowEditor && vm.petRowEditor.row.vendor || "").trim().toLowerCase();
+        return vm.activeVendorOptions().filter(function (vendorName) { return vendorName.toLowerCase().indexOf(query) >= 0; });
+      };
+      vm.handlePetVendorKeydown = function (event) {
+        if (event.key === "Escape") {
+          vm.closePetVendorDropdown();
+          return;
+        }
+        var options = vm.petVendorDropdownOptions();
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          if (!vm.petVendorDropdownOpen) vm.openPetVendorDropdown();
+          if (options.length) {
+            var direction = event.key === "ArrowDown" ? 1 : -1;
+            var current = Number(vm.petVendorActiveIndex);
+            vm.petVendorActiveIndex = current < 0
+              ? (direction > 0 ? 0 : options.length - 1)
+              : (current + direction + options.length) % options.length;
+          }
+          event.preventDefault();
+        } else if (event.key === "Enter" && vm.petVendorDropdownOpen && vm.petVendorActiveIndex >= 0 && options[vm.petVendorActiveIndex]) {
+          event.preventDefault();
+          vm.selectPetVendor(options[vm.petVendorActiveIndex]);
+        }
+      };
+      vm.selectPetVendor = function (vendorName) {
+        if (!vm.petRowEditor) return;
+        vm.petRowEditor.row.vendor = vendorName;
+        vm.petVendorDropdownOpen = false;
+        vm.petVendorActiveIndex = -1;
       };
       vm.recalculatePetRowEditor = function (deriveForeignAmount) {
         if (!vm.petRowEditor) return;
@@ -5454,7 +5498,7 @@
         if (iconTimer) $timeout.cancel(iconTimer);
         iconTimer = $timeout(function () {
           angular.element(document.querySelectorAll('select[ng-model$="yearlyRecurrence"]')).removeAttr("required");
-          Array.prototype.forEach.call(document.querySelectorAll('input[ng-model="row.vendor"], input[ng-model="vm.form.vendor"], input[ng-model="vm.form.vendorName"], input[ng-model="vm.petRowEditor.row.vendor"]'), function (input) { input.setAttribute("list", input.getAttribute("data-vendor-list") || "vendor-suggestions"); });
+          Array.prototype.forEach.call(document.querySelectorAll('input[ng-model="row.vendor"], input[ng-model="vm.form.vendor"], input[ng-model="vm.form.vendorName"]'), function (input) { input.setAttribute("list", input.getAttribute("data-vendor-list") || "vendor-suggestions"); });
           Array.prototype.forEach.call(document.querySelectorAll('input[ng-model="item.budgetLineVendor"]'), function (input) { input.readOnly = true; input.setAttribute("tabindex", "-1"); });
           syncRequiredIndicators(document);
           refreshIcons();
