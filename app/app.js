@@ -1361,13 +1361,16 @@
       }
       function preparePetUploadRow(row, generateReference) {
         var project = vm.form.item || vm.selectedProject || {};
-        var prepared = angular.extend({ projectId: vm.projectDisplayId(project), petReference: ensurePetReferenceNo(), serialNo: "", lineDate: null, lineId: "", department: "", currency: "AED", head: "", topic: "", vendor: "", description: "", costType: "", unitType: "", units: 1, unitPrice: 0, foreignAmount: 0, exchangeRate: 1, aedAmount: 0, contingencyPercent: 0, finalAed: 0, yearlyRecurrence: null, glNumber: "" }, normalizeSpendItem(row || {}));
+        var prepared = angular.extend({ projectId: vm.projectDisplayId(project), petReference: ensurePetReferenceNo(), serialNo: "", lineDate: null, lineId: "", department: null, currency: "AED", head: "", topic: "", vendor: "", description: "", costType: null, unitType: null, units: 1, unitPrice: 0, foreignAmount: 0, exchangeRate: 1, aedAmount: 0, contingencyPercent: 0, finalAed: 0, yearlyRecurrence: null, glNumber: "" }, normalizeSpendItem(row || {}));
         prepared.petReference = ensurePetReferenceNo();
         if (prepared.lineDate && !angular.isDate(prepared.lineDate)) prepared.lineDate = new Date(prepared.lineDate);
         applyPetProjectDefaults(prepared, project);
         prepared.department = normalizeDepartmentOption(prepared.department);
+        if (!prepared.department) prepared.department = null;
         prepared.unitType = normalizeOption(prepared.unitType, vm.unitTypeOptions);
+        if (!validOption(prepared.unitType, vm.unitTypeOptions)) prepared.unitType = null;
         prepared.costType = normalizeOption(prepared.costType, vm.costTypeOptions);
+        if (!validOption(prepared.costType, vm.costTypeOptions)) prepared.costType = null;
         if (!validOption(prepared.yearlyRecurrence, vm.yearlyRecurrenceOptions)) prepared.yearlyRecurrence = null;
         if (!prepared.lineId) assignUniqueLineId(prepared, row);
         if (!prepared.projectId) prepared.projectId = vm.projectDisplayId(project);
