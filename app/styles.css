@@ -1294,6 +1294,15 @@ textarea {
   padding: 12px 0;
   border-top: 1px solid #e4ece8;
 }
+.sizing-row.required-invalid {
+  background: #fff7f6;
+}
+.sizing-row.required-invalid .sizing-label strong {
+  color: var(--red);
+}
+.sizing-row.required-invalid .sizing-buttons button {
+  border-color: var(--red);
+}
 .sizing-buttons {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

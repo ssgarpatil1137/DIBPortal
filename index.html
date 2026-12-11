@@ -1262,7 +1262,7 @@
                   <div><small>Project Sizing<span class="required-indicator required-group-indicator" ng-if="!vm.form.isEdit||vm.form.isDraft"> *</span></small><strong>{{vm.form.projectSize||'Select scoring'}}</strong></div>
                   <span>Scoring Guide: Select Low (1), Medium (3), High (5) for each criterion. Weighted total -&gt; Size: XS (&lt;=1.5) | S (1.5-2.3) | M (2.3-3.5) | L (3.5-4.1) | XL (&gt;4.1)</span>
                 </div>
-                <div class="sizing-row" ng-repeat="criterion in vm.projectSizingCriteria">
+                <div class="sizing-row" ng-repeat="criterion in vm.projectSizingCriteria" ng-class="{ 'required-invalid': vm.form.showProjectSizingError && !vm.projectSizingScore(criterion) }">
                   <div class="sizing-label"><strong>{{criterion.label}}</strong><span>Weight: {{criterion.weight}}%</span></div>
                   <div class="sizing-buttons">
                     <button type="button" ng-repeat="level in vm.projectSizingLevels" ng-class="{active:vm.projectSizingScore(criterion)===level.score}" ng-click="vm.setProjectSizingScore(criterion,level)">{{level.label}} ({{level.score}})<small>{{criterion[level.key]}}</small></button>
