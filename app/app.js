@@ -3423,7 +3423,7 @@
         redraw();
       };
       vm.deleteBudgetSource = function (budget) {
-        if (!budget || !window.confirm("Delete " + budget.budgetType + " source " + budget.externalId + "? Sources linked to projects or OPEX line items cannot be deleted.")) return;
+        if (!budget || !window.confirm("Delete " + budget.budgetType + " source " + budget.externalId + "?")) return;
         if (vm.demo) {
           vm.budgets = (vm.budgets || []).filter(function (item) { return Number(item.budgetSourceId) !== Number(budget.budgetSourceId); });
           vm.updateBudgetView(true);
