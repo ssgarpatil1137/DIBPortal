@@ -167,12 +167,12 @@
               <option>Draft</option>
               <option>Active</option>
               <option>Registered</option>
-              <option>Pending Review</option>
+              <option ng-if="!vm.isApproverOnly()">Pending Review</option>
               <option>Pending Approval</option>
               <option>Approved</option>
                             <option>Rejected</option>
                             <option>Sent Back</option>
-            </select><select ng-if="vm.tab==='portfolio'" ng-model="vm.viewFilter" ng-change="vm.updateView()"><option value="all">All requests</option><option value="my">My requests</option><option value="pendingReview">Pending Review</option><option value="pendingApproval">Pending Approval</option><option value="approved">Approved Requests</option><option value="reviewed">Reviewed Requests</option><option value="jira">JIRA requests</option><option value="nonJira">Non-JIRA requests</option></select><select ng-if="vm.tab==='opexContracts'" ng-model="vm.contractYearFilter" ng-change="vm.updateView()"><option value="">All contract years</option><option ng-repeat="year in vm.contractYearOptions track by year" value="{{year}}">{{year}}</option></select>
+            </select><select ng-if="vm.tab==='portfolio'" ng-model="vm.viewFilter" ng-change="vm.updateView()"><option value="all">All requests</option><option value="my">My requests</option><option ng-if="!vm.isApproverOnly()" value="pendingReview">Pending Review</option><option value="pendingApproval">Pending Approval</option><option value="approved">Approved Requests</option><option value="reviewed">Reviewed Requests</option><option value="jira">JIRA requests</option><option value="nonJira">Non-JIRA requests</option></select><select ng-if="vm.tab==='opexContracts'" ng-model="vm.contractYearFilter" ng-change="vm.updateView()"><option value="">All contract years</option><option ng-repeat="year in vm.contractYearOptions track by year" value="{{year}}">{{year}}</option></select>
           </div>
         </div>
         <div ng-repeat="group in vm.projectGroups track by group.key">
@@ -1756,7 +1756,7 @@
                   <option ng-if="!vm.isOpexContract(vm.selectedProject)">Received</option>
                   <option ng-if="!vm.isOpexContract(vm.selectedProject)">Outstanding</option>
                   <option>Rejected</option>
-                  <option ng-if="vm.form.invoiceStatus==='Rejected'||vm.form.invoiceStatus==='Resubmitted'">Resubmitted</option>
+                  <option ng-if="vm.modal.resubmitAllowed">Resubmitted</option>
                   <option ng-if="!vm.isOpexContract(vm.selectedProject)">Settled</option>
                   <option>Paid</option>
                 </select></label

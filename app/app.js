@@ -2967,6 +2967,10 @@
         });
       };
       vm.updateView = function (keepPage) {
+        if (vm.isApproverOnly()) {
+          if (vm.viewFilter === "pendingReview") vm.viewFilter = "all";
+          if (sameStatus(vm.statusFilter, "Pending Review")) vm.statusFilter = "";
+        }
         var query = String(vm.search || "").trim().toLowerCase();
         var currentEmail = (vm.session && vm.session.email || "").toLowerCase();
         var contractsPage = vm.tab === "opexContracts";
@@ -2984,7 +2988,7 @@
             (vm.viewFilter === "pendingReview" && pets.some(function (pet) { return pet.status === "Pending Review"; })) ||
             (vm.viewFilter === "pendingApproval" && pets.some(function (pet) { return pet.status === "Pending Approval"; })) ||
             (vm.viewFilter === "approved" && (p.hasMyApprovedPet === true || Number(p.hasMyApprovedPet) === 1 || p.HasMyApprovedPet === true || Number(p.HasMyApprovedPet) === 1 || pets.some(function (pet) { return sameStatus(pet.status, "Approved") && (isMine || createdByCurrentUser(pet) || sameEmail(pet.approverEmail, currentEmail)); }))) ||
-            (vm.viewFilter === "reviewed" && (p.hasMyReviewedPet === true || Number(p.hasMyReviewedPet) === 1 || pets.some(function (pet) { return !!pet.reviewedUtc && (pet.reviewerEmail || "").toLowerCase() === currentEmail; })));
+            (vm.viewFilter === "reviewed" && (p.hasMyReviewedPet === true || Number(p.hasMyReviewedPet) === 1 || p.HasMyReviewedPet === true || Number(p.HasMyReviewedPet) === 1 || pets.some(function (pet) { return !!pet.reviewedUtc && (pet.reviewerEmail || "").toLowerCase() === currentEmail; })));
           return (
             viewMatch &&
             statusMatch &&
@@ -3793,6 +3797,7 @@
             camStatus: "Raised to Vendor",
           },
         );
+        vm.form.currency = vm.form.currency || vm.form.Currency || "AED";
         vm.form.status = vm.form.status || vm.form.Status;
         vm.form.petId = vm.form.petId || pet.petId;
         vm.selectedPet = projectPetById(vm.selectedProject, vm.form.petId) || pet;
@@ -3859,6 +3864,7 @@
           kicker: "INVOICE REGISTER",
           title: invoice ? "Update invoice" : "Add invoice",
           submit: "Save invoice",
+          resubmitAllowed: !!invoice && (sameStatus(invoice.invoiceStatus, "Rejected") || sameStatus(invoice.invoiceStatus, "Resubmitted")),
         };
         redraw();
       };
