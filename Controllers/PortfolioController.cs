@@ -1164,8 +1164,8 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
                 if (value.SaveAsDraft && isSentBack) return BadRequest("A sent-back PET must be resubmitted through the approval workflow.");
                 var saved = SavePetRow(value, isSentBack).FirstOrDefault();
                 var petId = value.PetId ?? Convert.ToInt32(saved["PetId"]);
-                if (!value.SaveAsDraft) PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, value.ReviewRequired, value.SkipApproval, User.Identity.Name);
-                if (value.SpendItems != null && value.SpendItems.Count > 0) SyncPetSpendItems(petId, value.SpendItems, User.Identity.Name);
+                PersistPetAssignments(petId, value.ReviewerEmail, value.ApproverEmail, value.ReviewRequired, value.SkipApproval, User.Identity.Name, value.SaveAsDraft);
+                if (value.SpendItems != null) SyncPetSpendItems(petId, value.SpendItems, User.Identity.Name);
                 var workflow = Db.Query("SELECT Status,ReviewRequired,SkipApproval FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
                 if (!value.SaveAsDraft && workflow != null && !Convert.ToBoolean(workflow["ReviewRequired"] ?? true) && Convert.ToBoolean(workflow["SkipApproval"] ?? false) &&
                     string.Equals(Convert.ToString(workflow["Status"]), "Pending Approval", StringComparison.OrdinalIgnoreCase))
@@ -1178,18 +1178,22 @@ IF NOT EXISTS(SELECT 1 FROM dbo.PETRequests WHERE ProjectId=@ProjectId AND Statu
             catch (Exception ex) { return BadRequest(ex.Message); }
         }
 
-        private static void PersistPetAssignments(int petId, string reviewerEmail, string approverEmail, bool? reviewRequired, bool? skipApproval, string actor)
+        private static void PersistPetAssignments(int petId, string reviewerEmail, string approverEmail, bool? reviewRequired, bool? skipApproval, string actor, bool preserveDraftSelections = false)
         {
             var current = Db.Query("SELECT ReviewerEmail,ApproverEmail,ReviewRequired,SkipApproval FROM dbo.PETRequests WHERE PetId=@PetId", P("@PetId", petId)).FirstOrDefault();
             if (current == null) throw new ArgumentException("PET request was not found.");
             var needsReview = reviewRequired.HasValue ? reviewRequired.Value : Convert.ToBoolean(current["ReviewRequired"] ?? true);
             var needsApproval = !(skipApproval.HasValue ? skipApproval.Value : Convert.ToBoolean(current["SkipApproval"] ?? false));
-            var reviewer = string.IsNullOrWhiteSpace(reviewerEmail) ? Convert.ToString(current["ReviewerEmail"]) : reviewerEmail.Trim();
-            var approver = string.IsNullOrWhiteSpace(approverEmail) ? Convert.ToString(current["ApproverEmail"]) : approverEmail.Trim();
-            if (needsReview) ValidateAssignmentUser(reviewer, "Reviewer");
-            if (needsApproval) ValidateAssignmentUser(approver, "Approver");
-            var nextReviewer = needsReview ? reviewer : null;
-            var nextApprover = needsApproval ? approver : null;
+            var reviewer = preserveDraftSelections
+                ? (string.IsNullOrWhiteSpace(reviewerEmail) ? null : reviewerEmail.Trim())
+                : (string.IsNullOrWhiteSpace(reviewerEmail) ? Convert.ToString(current["ReviewerEmail"]) : reviewerEmail.Trim());
+            var approver = preserveDraftSelections
+                ? (string.IsNullOrWhiteSpace(approverEmail) ? null : approverEmail.Trim())
+                : (string.IsNullOrWhiteSpace(approverEmail) ? Convert.ToString(current["ApproverEmail"]) : approverEmail.Trim());
+            if (!preserveDraftSelections && needsReview) ValidateAssignmentUser(reviewer, "Reviewer");
+            if (!preserveDraftSelections && needsApproval) ValidateAssignmentUser(approver, "Approver");
+            var nextReviewer = preserveDraftSelections || needsReview ? reviewer : null;
+            var nextApprover = preserveDraftSelections || needsApproval ? approver : null;
             Db.Execute("UPDATE dbo.PETRequests SET ReviewerEmail=@ReviewerEmail,ApproverEmail=@ApproverEmail,UpdatedBy=@Actor,UpdatedUtc=SYSUTCDATETIME() WHERE PetId=@PetId",
                 P("@ReviewerEmail", nextReviewer), P("@ApproverEmail", nextApprover), P("@PetId", petId), P("@Actor", actor));
             RecordAudit("PETRequest", petId, "Assignment", actor, "Reviewer=" + (nextReviewer ?? "") + "; Approver=" + (nextApprover ?? ""),
@@ -1651,7 +1655,7 @@ DELETE FROM dbo.BudgetLines WHERE BudgetLineId=@BudgetLineId;",
                     if (!value.SaveAsDraft && value.InvoiceAmount <= 0) throw new ArgumentException("Invoice amount must be greater than zero.");
                     if (status != "Draft" && status != "In Progress" && status != "Rejected" && status != "Resubmitted" && status != "Paid") throw new ArgumentException("OPEX Contract invoice status must be Draft, In Progress, Rejected, Resubmitted, or Paid.");
                     if (status == "Paid" && !value.PaymentDate.HasValue) throw new ArgumentException("Payment date is required for a Paid invoice.");
-                    if (status == "Draft" || status == "In Progress") value.PaymentDate = null;
+                    if (!value.SaveAsDraft && status == "In Progress") value.PaymentDate = null;
                     if (!value.SaveAsDraft)
                     {
                         var total = Db.Query("SELECT ISNULL(SUM(InvoiceAmount),0) Total FROM dbo.Invoices WHERE ProjectId=@ProjectId AND InvoiceStatus NOT IN ('Rejected','Draft') AND (@InvoiceId IS NULL OR InvoiceId<>@InvoiceId)", P("@ProjectId", value.ProjectId), P("@InvoiceId", value.InvoiceId)).FirstOrDefault();

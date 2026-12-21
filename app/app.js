@@ -1067,9 +1067,7 @@
       function applyBudgetLinePetValues() {
         if (!vm.form) return;
         refreshBudgetLineSpendDetails();
-        var items = selectedBudgetLineSpendItems();
         if (vm.form.budgetLineId) {
-          vm.form.cost = items.length ? defaultBudgetLineCost() : vm.budgetLineSpendDetails.length ? "" : vm.form.cost;
           return;
         }
         vm.form.cost = defaultBudgetLineCost();
@@ -3674,7 +3672,9 @@
           title: pet ? "Edit " + vm.form.code : "Create PET for " + vm.projectDisplayId(project),
           submit: vm.isOpexContract(project) ? "Save PET" : pet && vm.form.status === "Sent Back" ? "Resubmit for approval" : pet ? "Save PET" : "Submit for review",
         };
-        if (!vm.isOpexContract(project)) loadUserDirectory().then(function () { defaultPetAssignments(project); });
+        if (!vm.isOpexContract(project)) loadUserDirectory().then(function () {
+          if (!pet || !sameStatus(vm.form.status, "Draft")) defaultPetAssignments(project);
+        });
         redraw();
       }
       vm.petVendorOnly = function () { return false; };
@@ -4784,7 +4784,7 @@
           if (!saveAsDraft && !vm.selectedPet && !(vm.uploadPreview || []).length) { vm.form.showPetLinesError = true; return; }
           vm.form.showPetLinesError = false;
           if ((vm.uploadPreview || []).length && !validatePetUploadRows()) return;
-          if ((vm.uploadPreview || []).length) vm.form.requestedAmount = vm.petUploadTotal;
+          vm.form.requestedAmount = vm.petUploadTotal;
           vm.form.showAssignmentErrors = !saveAsDraft && ((vm.form.reviewRequired && !vm.form.reviewerEmail) || (vm.form.approvalRequired && !vm.form.approverEmail));
           if (vm.form.showAssignmentErrors) return;
           if (!saveAsDraft && !validatePetRequestAmount(vm.selectedProject, vm.selectedPet, vm.form.requestedAmount)) return;
@@ -4800,12 +4800,12 @@
             comments: vm.form.comments,
             reviewRequired: vm.form.reviewRequired,
             skipApproval: !vm.form.approvalRequired,
-            reviewerEmail: vm.form.reviewRequired ? vm.form.reviewerEmail : null,
-            approverEmail: vm.form.approvalRequired ? vm.form.approverEmail : null,
+            reviewerEmail: (saveAsDraft || vm.form.reviewRequired) ? vm.form.reviewerEmail : null,
+            approverEmail: (saveAsDraft || vm.form.approvalRequired) ? vm.form.approverEmail : null,
             budgetType: vm.form.budgetType || vm.selectedProject.budgetType,
             budgetSourceId: vm.form.budgetSourceId || vm.selectedProject.budgetSourceId,
+            spendItems: petLinePayloads(vm.form.petId || 0),
           };
-          if ((vm.uploadPreview || []).length) petPayload.spendItems = petLinePayloads(vm.form.petId || 0);
           if (!saveAsDraft && !validatePetBudgetSelection()) return;
           $http.post("api/portfolio/pets", petPayload).then(function (response) {
             applyProjectBudgetSelection(vm.selectedProject);
