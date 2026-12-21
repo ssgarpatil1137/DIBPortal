@@ -2019,12 +2019,6 @@
           ? usagePetIds.reduce(function (total, petId) { return total + usageByPet[petId]; }, 0)
           : pets.filter(function (pet) { return sameStatus(pet.status, "Approved"); }).reduce(function (total, pet) { return total + parseNumericInput(pet.requestedAmount); }, 0);
       }
-      vm.projectCapexUsedAmount = projectApprovedPetUtilization;
-      vm.isCapexProject = function (project) { return String(project && project.budgetType || "").toUpperCase() === "CAPEX"; };
-      vm.selectedGlUsedAmount = function () {
-        var gl = vm.selectedGlFund();
-        return parseNumericInput(gl && (gl.reservedAmount != null ? gl.reservedAmount : gl.ReservedAmount));
-      };
       function addProjectReportMetrics(metrics, project) {
         var pets = (project && project.petsLoaded && project.pets) || [];
         var invoices = [];
@@ -3260,7 +3254,10 @@
           project.spendRequestCount = Number(project.spendRequestCount) || 0;
           project.budgetLineCount = Number(project.budgetLineCount) || 0;
           project.invoiceCount = Number(project.invoiceCount) || 0;
-          if (!project.petsLoaded) return;
+          if (!project.petsLoaded) {
+            project.budgetLineUtilization = budgetLineUtilizationSummary(project);
+            return;
+          }
           project.spendRequestCount = 0;
           project.budgetLineCount = 0;
           project.invoiceCount = project.invoices.length;
@@ -3274,7 +3271,33 @@
             pet.budgetLines.forEach(function (line) { line.invoices = line.invoices || []; line.petCode = pet.code; project.budgetLines.push(line); project.invoiceCount += line.invoices.length; });
             if (vm.demo && pet.status === "Approved") vm.budgetUsage.push({ budgetType: project.budgetType, budgetSource: project.budgetSource, projectId: project.projectId, projectName: project.projectName, petCode: pet.code, petStatus: pet.status, amount: pet.requestedAmount });
           });
+          project.budgetLineUtilization = budgetLineUtilizationSummary(project);
         });
+      }
+      function budgetLineUtilizationSummary(project) {
+        var summary = { total: 0, budgetSource: 0, glTotals: [] };
+        var glAmounts = {};
+        var pets = project && project.pets || [];
+        (project && project.budgetLines || []).forEach(function (line) {
+          var pet = pets.filter(function (item) { return String(item.petId || item.PetId) === String(line.petId || line.PetId); })[0];
+          var petStatus = pet && (pet.status || pet.Status);
+          var lineStatus = line.status || line.Status;
+          var camStatus = line.camStatus || line.CamStatus;
+          if (pet && !sameStatus(petStatus, "Approved")) return;
+          if (sameStatus(lineStatus, "Draft") || sameStatus(petStatus, "Rejected") || sameStatus(petStatus, "Cancelled") || sameStatus(camStatus, "Rejected") || sameStatus(camStatus, "Cancelled")) return;
+          var cost = parseNumericInput(line.cost != null ? line.cost : line.Cost);
+          var glNumber = String(line.glNumber || line.GlNumber || "").trim();
+          summary.total += cost;
+          if (!glNumber) {
+            summary.budgetSource += cost;
+            return;
+          }
+          var glKey = glNumber.toUpperCase();
+          if (!glAmounts[glKey]) glAmounts[glKey] = { glNumber: glNumber, amount: 0 };
+          glAmounts[glKey].amount += cost;
+        });
+        summary.glTotals = Object.keys(glAmounts).map(function (glKey) { return glAmounts[glKey]; });
+        return summary;
       }
       vm.petForBudgetLine = function (project, line) {
         return ((project && project.pets) || []).filter(function (pet) { return pet.petId === line.petId; })[0];

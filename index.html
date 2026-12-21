@@ -460,6 +460,11 @@
                         <span class="level-label">BUDGET LINE REQUESTS</span
                         ><strong>{{project.projectName}}</strong>
                       </div>
+                      <div class="budget-line-utilization-summary" ng-if="project.budgetLineUtilization">
+                        <div class="child-total"><span>Total Budget Line Cost</span><strong>{{vm.money(project.budgetLineUtilization.total)}}</strong></div>
+                        <div class="child-total"><span>{{project.budgetType||'Budget'}} · {{project.budgetSource||'Source'}}</span><strong>{{vm.money(project.budgetLineUtilization.budgetSource)}}</strong></div>
+                        <div class="child-total" ng-repeat="gl in project.budgetLineUtilization.glTotals track by gl.glNumber"><span>{{gl.glNumber}} utilized</span><strong>{{vm.money(gl.amount)}}</strong></div>
+                      </div>
                     </div>
                     <div class="budget-wrap" ng-if="!vm.isOpexContract(project)&&vm.visibleBudgetLines(project).length">
                       <table class="nested budget budget-line-request-table">
@@ -1642,8 +1647,6 @@
                 <div><small>Status</small><strong>{{vm.selectedPet.status}}</strong></div>
                 <div><small>Approved PET Amount</small><strong ng-if="vm.budgetLineHasSelectedPetLine()">AED {{vm.amount(vm.budgetLineApprovedPetAmount())}}</strong><strong ng-if="!vm.budgetLineHasSelectedPetLine()">Select a PET line</strong></div>
                 <div><small>Available PET Amount</small><strong ng-if="vm.budgetLineHasSelectedPetLine()">AED {{vm.amount(vm.budgetLineAvailablePetAmount(vm.form.budgetLineId))}}</strong><strong ng-if="!vm.budgetLineHasSelectedPetLine()">Select a PET line</strong></div>
-                <div ng-if="vm.isCapexProject(vm.selectedProject)"><small>Total CAPEX used</small><strong>{{vm.money(vm.projectCapexUsedAmount(vm.selectedProject))}}</strong></div>
-                <div ng-if="vm.selectedGlFund()"><small>Total GL used</small><strong>{{vm.money(vm.selectedGlUsedAmount())}}</strong></div>
                 <div><small>Reviewer</small><strong>{{vm.selectedPet.reviewerEmail||vm.selectedProject.accountableExecLead}}</strong></div>
                 <div><small>Approver</small><strong>{{vm.selectedPet.approverEmail||vm.selectedProject.accountableExec}}</strong></div>
               </div
