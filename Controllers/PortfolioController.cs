@@ -37,6 +37,8 @@ namespace DFM.Web.Controllers
         {
             var canReview = User.IsInRole("Reviewer");
             var canApprove = User.IsInRole("Approver");
+            var approvalPets = Db.Query(@"SELECT pet.* FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId CROSS APPLY (SELECT DisplayName FROM dbo.Users WHERE Email=@user) currentUser WHERE LTRIM(RTRIM(ISNULL(p.ProjectType,'')))<>'OPEX Contract' AND ((@canReview=1 AND pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(@user) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,'')))))) OR (@canApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(@user) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,''))))))) ORDER BY pet.CreatedUtc DESC", P("@user", User.Identity.Name), P("@canReview", canReview), P("@canApprove", canApprove)).Concat(DelegatedApprovalPets()).ToList();
+            AttachPetAssignmentDisplayNames(approvalPets);
             return Ok(new {
                 metrics = Db.Query("SELECT * FROM vw_ManagementDashboard"),
                 projects = Db.Query(@"SELECT p.*,
@@ -91,7 +93,7 @@ namespace DFM.Web.Controllers
                                 AND (LOWER(LTRIM(RTRIM(ISNULL(wh.ActionBy,''))))=LOWER(LTRIM(RTRIM(@user))) OR LOWER(LTRIM(RTRIM(ISNULL(wh.OnBehalfOf,''))))=LOWER(LTRIM(RTRIM(@user))))) THEN 1 ELSE 0 END AS bit) HasMyReviewedPet) workflow
                     WHERE @includeAllProjects=1 OR LOWER(ISNULL(p.RequestorEmail,''))=LOWER(@user) OR activity.HasMyCreatedRecord=1 OR assignment.HasMyPendingAssignment=1 OR workflow.hasMyApprovedPet=1 OR workflow.HasMyReviewedPet=1
                     ORDER BY p.CreatedUtc DESC", P("@user", User.Identity.Name), P("@includeAllProjects", true)),
-                approvalPets = Db.Query(@"SELECT pet.* FROM dbo.PETRequests pet JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId CROSS APPLY (SELECT DisplayName FROM dbo.Users WHERE Email=@user) currentUser WHERE LTRIM(RTRIM(ISNULL(p.ProjectType,'')))<>'OPEX Contract' AND ((@canReview=1 AND pet.Status='Pending Review' AND (LOWER(ISNULL(pet.ReviewerEmail,''))=LOWER(@user) OR (ISNULL(pet.ReviewerEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExecLead,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,'')))))) OR (@canApprove=1 AND pet.Status='Pending Approval' AND (LOWER(ISNULL(pet.ApproverEmail,''))=LOWER(@user) OR (ISNULL(pet.ApproverEmail,'')='' AND LTRIM(RTRIM(ISNULL(p.AccountableExec,'')))=LTRIM(RTRIM(ISNULL(currentUser.DisplayName,''))))))) ORDER BY pet.CreatedUtc DESC", P("@user", User.Identity.Name), P("@canReview", canReview), P("@canApprove", canApprove)).Concat(DelegatedApprovalPets()).ToList(),
+                approvalPets = approvalPets,
                 delegators = DelegationController.ReceivedDelegations(User.Identity.Name),
                 budgets = Db.Query("EXEC dbo.sp_GetBudgetSources"),
                 nonProjectOpex = Db.Query(@"SELECT l.*, b.SourceFile, b.CreatedUtc BatchCreatedUtc,
@@ -145,6 +147,8 @@ namespace DFM.Web.Controllers
         {
             if (!CanAccessProject(projectId)) return Content(HttpStatusCode.Forbidden, "You are not authorized to view this project.");
             var sets = Db.QueryMultiple("EXEC dbo.sp_GetProjectDetail @id", new SqlParameter("@id", projectId));
+            var pets = sets[1];
+            AttachPetAssignmentDisplayNames(pets);
             var budgetLines = sets[3];
             AttachBudgetLineSourceSpendItems(budgetLines);
             var attachments = sets[5];
@@ -156,12 +160,38 @@ namespace DFM.Web.Controllers
                                     AND EntityId IN (SELECT i.InvoiceId FROM dbo.Invoices i LEFT JOIN dbo.BudgetLines b ON b.BudgetLineId=i.BudgetLineId LEFT JOIN dbo.PETRequests p ON p.PetId=b.PetId WHERE i.ProjectId=@ProjectId OR p.ProjectId=@ProjectId))", P("@ProjectId", projectId)));
             return Ok(new {
                 project = sets[0].FirstOrDefault(),
-                pets = sets[1],
+                pets = pets,
                 spendItems = sets[2],
                 budgetLines = budgetLines,
                 invoices = sets[4],
                 attachments = attachments
             });
+        }
+
+        private static void AttachPetAssignmentDisplayNames(List<Dictionary<string, object>> pets)
+        {
+            if (pets == null || pets.Count == 0) return;
+            var petIds = pets.Select(pet => Convert.ToInt32(pet["PetId"])).Distinct().ToList();
+            var parameters = new List<SqlParameter>();
+            var parameterNames = petIds.Select((petId, index) => "@Pet" + index).ToArray();
+            for (var index = 0; index < petIds.Count; index++) parameters.Add(P(parameterNames[index], petIds[index]));
+            var assignments = Db.Query(@"SELECT pet.PetId,
+                    CASE WHEN NULLIF(LTRIM(RTRIM(ISNULL(pet.ReviewerEmail,''))),'') IS NULL THEN p.AccountableExecLead
+                         ELSE COALESCE(NULLIF(LTRIM(RTRIM(reviewer.DisplayName)),''),LTRIM(RTRIM(pet.ReviewerEmail))) END ReviewerDisplayName,
+                    CASE WHEN NULLIF(LTRIM(RTRIM(ISNULL(pet.ApproverEmail,''))),'') IS NULL THEN p.AccountableExec
+                         ELSE COALESCE(NULLIF(LTRIM(RTRIM(approver.DisplayName)),''),LTRIM(RTRIM(pet.ApproverEmail))) END ApproverDisplayName
+                FROM dbo.PETRequests pet
+                JOIN dbo.Projects p ON p.ProjectId=pet.ProjectId
+                OUTER APPLY (SELECT TOP 1 u.DisplayName FROM dbo.Users u WHERE LOWER(LTRIM(RTRIM(u.Email)))=LOWER(LTRIM(RTRIM(pet.ReviewerEmail))) ORDER BY u.UserId) reviewer
+                OUTER APPLY (SELECT TOP 1 u.DisplayName FROM dbo.Users u WHERE LOWER(LTRIM(RTRIM(u.Email)))=LOWER(LTRIM(RTRIM(pet.ApproverEmail))) ORDER BY u.UserId) approver
+                WHERE pet.PetId IN (" + string.Join(",", parameterNames) + ")", parameters.ToArray());
+            foreach (var assignment in assignments)
+            {
+                var pet = pets.FirstOrDefault(item => Convert.ToInt32(item["PetId"]) == Convert.ToInt32(assignment["PetId"]));
+                if (pet == null) continue;
+                pet["ReviewerDisplayName"] = assignment["ReviewerDisplayName"];
+                pet["ApproverDisplayName"] = assignment["ApproverDisplayName"];
+            }
         }
 
         [HttpGet, Route("projects/{projectId:int}/audit")]
