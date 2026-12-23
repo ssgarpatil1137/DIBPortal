@@ -1084,6 +1084,7 @@
         vm.form.lpoIssueDate = null;
         vm.form.currency = "AED";
         applySelectedBudgetLineVendor();
+        var items = selectedBudgetLineSpendItems();
         var currencies = uniqueSpendValues(items, ["currency", "Currency"]);
         if (currencies.length === 1) vm.form.currency = currencies[0];
         var descriptions = uniqueSpendValues(items, ["description", "Description"]);
