@@ -513,6 +513,7 @@
             rememberSession(response.data);
             updateNavigation();
             loadDashboard();
+            loadUserDirectory();
             loadCurrencies(false);
             loadVendors(false);
             loadPlatforms(false);
@@ -577,14 +578,14 @@
         var loadedFromCache = false;
         try {
           var cached = angular.fromJson(sessionStorage.getItem("dfmSession") || "null");
-          if (cached && cached.email) { loadedFromCache = true; applySession(cached, token); updateNavigation(); loadDashboard(); loadCurrencies(false); loadVendors(false); loadPlatforms(false); loadGlFunds(false); loadRoles(false); }
+          if (cached && cached.email) { loadedFromCache = true; applySession(cached, token); updateNavigation(); loadDashboard(); loadUserDirectory(); loadCurrencies(false); loadVendors(false); loadPlatforms(false); loadGlFunds(false); loadRoles(false); }
         } catch (ignore) { }
         $http.get("api/auth/session").then(function (response) {
           applySession(response.data, token);
           rememberSession(response.data);
           updateNavigation();
           if (loadedFromCache) vm.updateView(true);
-          else { loadDashboard(); loadCurrencies(false); loadVendors(false); loadPlatforms(false); loadGlFunds(false); loadRoles(false); }
+          else { loadDashboard(); loadUserDirectory(); loadCurrencies(false); loadVendors(false); loadPlatforms(false); loadGlFunds(false); loadRoles(false); }
           redraw();
         }, function () { vm.signOut(); });
         return true;
@@ -5709,6 +5710,14 @@
         });
       }
       vm.userDirectoryLabel = function (user) { return user.email ? user.displayName + " · " + user.email : user.displayName; };
+      vm.personDisplayName = function (value) {
+        var identity = String(value || "").trim();
+        if (!identity) return "";
+        var user = (vm.userDirectory || []).filter(function (candidate) {
+          return sameEmail(candidate.email, identity) || sameName(candidate.displayName, identity);
+        })[0];
+        return user && user.displayName ? user.displayName : identity;
+      };
       function loadVendors(showError) {
         if (vm.demo) { vm.updateVendorView(true); return $q.when(); }
         return $http.get("api/portfolio/vendors").then(function (response) {

@@ -3280,7 +3280,7 @@ textarea {
 }
 .modal .report-detail-utilization-grid {
   display: table;
-  width: 2120px;
+  width: 2920px;
   min-width: 100%;
   table-layout: fixed;
   border-collapse: separate;
@@ -3312,30 +3312,6 @@ textarea {
   content: "";
   display: none;
 }
-.modal .report-detail-utilization-grid td:nth-child(1):before { content: "Budget Type"; }
-.modal .report-detail-utilization-grid td:nth-child(2):before { content: "Budget Source"; }
-.modal .report-detail-utilization-grid td:nth-child(3):before { content: "Project"; }
-.modal .report-detail-utilization-grid td:nth-child(4):before { content: "PET Reference"; }
-.modal .report-detail-utilization-grid td:nth-child(5):before { content: "PET Status"; }
-.modal .report-detail-utilization-grid td:nth-child(6):before { content: "PET Amount"; }
-.modal .report-detail-utilization-grid td:nth-child(7):before { content: "Vendor"; }
-.modal .report-detail-utilization-grid td:nth-child(8):before { content: "Description"; }
-.modal .report-detail-utilization-grid td:nth-child(9):before { content: "Cost"; }
-.modal .report-detail-utilization-grid td:nth-child(10):before { content: "Currency"; }
-.modal .report-detail-utilization-grid td:nth-child(11):before { content: "GL ID"; }
-.modal .report-detail-utilization-grid td:nth-child(12):before { content: "CAM ID"; }
-.modal .report-detail-utilization-grid td:nth-child(13):before { content: "CAM Status"; }
-.modal .report-detail-utilization-grid td:nth-child(14):before { content: "CAM Comment"; }
-.modal .report-detail-utilization-grid td:nth-child(15):before { content: "LPO Request ID"; }
-.modal .report-detail-utilization-grid td:nth-child(16):before { content: "LPO Status"; }
-.modal .report-detail-utilization-grid td:nth-child(17):before { content: "Invoice No"; }
-.modal .report-detail-utilization-grid td:nth-child(18):before { content: "Invoice Amount"; }
-.modal .report-detail-utilization-grid td:nth-child(19):before { content: "Invoice Status"; }
-.modal .report-detail-utilization-grid td:nth-child(3),
-.modal .report-detail-utilization-grid td:nth-child(8),
-.modal .report-detail-utilization-grid td:nth-child(14) {
-  width: 170px;
-}
 .modal .report-detail-utilization-grid .truncate-cell,
 .modal .report-detail-utilization-grid .wide-cell {
   max-width: 100%;
@@ -3346,41 +3322,47 @@ textarea {
 .modal .report-detail-utilization-grid th:nth-child(1),
 .modal .report-detail-utilization-grid td:nth-child(1) { width: 90px; }
 .modal .report-detail-utilization-grid th:nth-child(2),
-.modal .report-detail-utilization-grid td:nth-child(2) { width: 140px; }
+.modal .report-detail-utilization-grid td:nth-child(2) { width: 130px; }
 .modal .report-detail-utilization-grid th:nth-child(3),
-.modal .report-detail-utilization-grid td:nth-child(3) { width: 220px; }
+.modal .report-detail-utilization-grid td:nth-child(3) { width: 210px; }
 .modal .report-detail-utilization-grid th:nth-child(4),
-.modal .report-detail-utilization-grid td:nth-child(4) { width: 135px; }
+.modal .report-detail-utilization-grid td:nth-child(4) { width: 130px; }
 .modal .report-detail-utilization-grid th:nth-child(5),
-.modal .report-detail-utilization-grid td:nth-child(5) { width: 115px; }
+.modal .report-detail-utilization-grid td:nth-child(5) { width: 145px; }
 .modal .report-detail-utilization-grid th:nth-child(6),
-.modal .report-detail-utilization-grid td:nth-child(6) { width: 112px; }
+.modal .report-detail-utilization-grid td:nth-child(6) { width: 135px; }
 .modal .report-detail-utilization-grid th:nth-child(7),
-.modal .report-detail-utilization-grid td:nth-child(7) { width: 145px; }
+.modal .report-detail-utilization-grid td:nth-child(7) { width: 125px; }
 .modal .report-detail-utilization-grid th:nth-child(8),
-.modal .report-detail-utilization-grid td:nth-child(8) { width: 240px; }
+.modal .report-detail-utilization-grid td:nth-child(8) { width: 115px; }
 .modal .report-detail-utilization-grid th:nth-child(9),
-.modal .report-detail-utilization-grid td:nth-child(9) { width: 95px; }
+.modal .report-detail-utilization-grid td:nth-child(9) { width: 120px; }
 .modal .report-detail-utilization-grid th:nth-child(10),
-.modal .report-detail-utilization-grid td:nth-child(10) { width: 78px; }
+.modal .report-detail-utilization-grid td:nth-child(10) { width: 145px; }
 .modal .report-detail-utilization-grid th:nth-child(11),
-.modal .report-detail-utilization-grid td:nth-child(11),
+.modal .report-detail-utilization-grid td:nth-child(11) { width: 220px; }
 .modal .report-detail-utilization-grid th:nth-child(12),
-.modal .report-detail-utilization-grid td:nth-child(12) { width: 110px; }
+.modal .report-detail-utilization-grid td:nth-child(12) { width: 95px; }
 .modal .report-detail-utilization-grid th:nth-child(13),
-.modal .report-detail-utilization-grid td:nth-child(13) { width: 115px; }
+.modal .report-detail-utilization-grid td:nth-child(13) { width: 78px; }
 .modal .report-detail-utilization-grid th:nth-child(14),
-.modal .report-detail-utilization-grid td:nth-child(14) { width: 220px; }
+.modal .report-detail-utilization-grid td:nth-child(14) { width: 100px; }
 .modal .report-detail-utilization-grid th:nth-child(15),
-.modal .report-detail-utilization-grid td:nth-child(15),
+.modal .report-detail-utilization-grid td:nth-child(15) { width: 110px; }
 .modal .report-detail-utilization-grid th:nth-child(16),
-.modal .report-detail-utilization-grid td:nth-child(16) { width: 120px; }
+.modal .report-detail-utilization-grid td:nth-child(16) { width: 115px; }
 .modal .report-detail-utilization-grid th:nth-child(17),
-.modal .report-detail-utilization-grid td:nth-child(17) { width: 112px; }
+.modal .report-detail-utilization-grid td:nth-child(17) { width: 220px; }
 .modal .report-detail-utilization-grid th:nth-child(18),
-.modal .report-detail-utilization-grid td:nth-child(18) { width: 118px; }
+.modal .report-detail-utilization-grid td:nth-child(18) { width: 130px; }
 .modal .report-detail-utilization-grid th:nth-child(19),
-.modal .report-detail-utilization-grid td:nth-child(19) { width: 112px; }
+.modal .report-detail-utilization-grid td:nth-child(19) { width: 120px; }
+.modal .report-detail-utilization-grid th:nth-child(20),
+.modal .report-detail-utilization-grid td:nth-child(20) { width: 130px; }
+.modal .report-detail-utilization-grid th:nth-child(21),
+.modal .report-detail-utilization-grid td:nth-child(21) { width: 130px; }
+.modal .report-detail-utilization-grid th:nth-child(22),
+.modal .report-detail-utilization-grid td:nth-child(22) { width: 120px; }
 .modal .spend-line-grid td:nth-child(16):before {
   display: none;
 }
